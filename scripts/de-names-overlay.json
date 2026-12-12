@@ -1,0 +1,24 @@
+{
+  "source": "Hand written from DE's ExportRegions_en.json (origin.warframe.com/PublicExport) on 2026-12-11, Update 45: Tau. WFCD and browse.wf had not added Tau yet. Upstream wins once it has a key.",
+  "nodes": {
+    "TauNode102": { "value": "Assassination (Fornax)", "enemy": "Fornax Drowners", "type": "Assassination" },
+    "TauNode104": { "value": "Void Cascade (Fornax)", "enemy": "Fornax Drowners", "type": "Void Cascade" },
+    "TauNode112": { "value": "Mayhem (Fornax)", "enemy": "Fornax Drowners", "type": "Mayhem" },
+    "TauNode120": { "value": "Racket (Fornax)", "enemy": "Fornax Drowners", "type": "Racket" },
+    "TauNode122": { "value": "Spy (Fornax)", "enemy": "Fornax Drowners", "type": "Spy" },
+    "TauNode124": { "value": "Survival (Fornax)", "enemy": "Fornax Drowners", "type": "Survival" },
+    "TauNode151": { "value": "Olivine (Perita)", "enemy": "Sump Dazannah", "type": "Extermination" },
+    "TauNode152": { "value": "Ooid (Perita)", "enemy": "Sump Dazannah", "type": "Survival" },
+    "TauNode153": { "value": "Garnet (Perita)", "enemy": "Sump Dazannah", "type": "Assassination" },
+    "TauNode154": { "value": "Silica (Perita)", "enemy": "Sump Dazannah", "type": "Mobile Defense" },
+    "TauNode155": { "value": "Coral (Perita)", "enemy": "Sump Dazannah", "type": "Defense" },
+    "TauNode156": { "value": "Basalt (Perita)", "enemy": "Sump Dazannah", "type": "Convoy" }
+  },
+  "missionTypes": {
+    "MT_CONVOY_DEFENSE": "Convoy"
+  },
+  "factions": {},
+  "syndicates": {
+    "TauFornaxSyndicate": "Fornax Alliance"
+  }
+}

@@ -44,6 +44,7 @@ const MISSION_TYPES = [
   "Excavation",
   "Assassinate",
   "Void Cascade",
+  "Convoy",
 ];
 // Tier 1 is the lowest row on the board, Hex and Cavia print seven of them.
 const BOUNTY_LEVELS = ["any", "top", "1", "2", "3", "4", "5", "6", "7"] as const;

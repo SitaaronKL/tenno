@@ -321,3 +321,46 @@ describe("daily and weekly extras", () => {
     ]);
   });
 });
+
+// Update 45 put fissures on the Tau nodes before either name upstream knew them. Shapes captured
+// live from worldState.php on 2026-12-11.
+describe("normalizeDe, Tau", () => {
+  const date = (n: number) => ({ $date: { $numberLong: String(n) } });
+  const tau = normalizeDe(
+    {
+      Time: 1797038600,
+      ActiveMissions: [
+        { _id: { $oid: "a" }, Region: 27, Activation: date(1797033722384), Expiry: date(1797040055726),
+          Node: "TauNode156", MissionType: "MT_CONVOY_DEFENSE", Modifier: "VoidT6", Hard: true },
+        { _id: { $oid: "b" }, Region: 26, Activation: date(1797035702277), Expiry: date(1797040019871),
+          Node: "TauNode124", MissionType: "MT_SURVIVAL", Modifier: "VoidT6" },
+        { _id: { $oid: "c" }, Region: 99, Activation: date(1797035702277), Expiry: date(1797040019871),
+          Node: "TauNode999", MissionType: "MT_SOME_NEW_MODE", Modifier: "VoidT6" },
+      ],
+      SyndicateMissions: [
+        { Tag: "TauFornaxSyndicate", Expiry: date(1797041003485), Nodes: [] },
+      ],
+    },
+    1797038600000,
+  );
+
+  test("names the Perita convoy and the Fornax survival as the game does", () => {
+    expect(tau.fissures[0]).toMatchObject({
+      node: "Basalt (Perita)",
+      enemy: "Sump Dazannah",
+      missionType: "Convoy",
+      tier: "Omnia",
+      steelPath: true,
+    });
+    expect(tau.fissures[1]).toMatchObject({
+      node: "Survival (Fornax)",
+      enemy: "Fornax Drowners",
+      missionType: "Survival",
+    });
+  });
+
+  test("a mode no table knows yet still reads as words, not an MT_ id", () => {
+    expect(tau.fissures[2].missionType).toBe("Some New Mode");
+    expect(tau.fissures[2].node).toBe("TauNode999");
+  });
+});

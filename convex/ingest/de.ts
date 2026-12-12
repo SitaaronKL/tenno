@@ -93,9 +93,19 @@ function ms(value: unknown): number {
   return num(inner.$numberLong ?? rec(value).$date ?? value);
 }
 
+// A new mode lands in the feed weeks before the name tables know it, MT_CONVOY_DEFENSE still reads.
+export function humanizeId(id: string): string {
+  return id
+    .replace(/^(MT|FC|CT|DT)_/, "")
+    .split(/_+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 function missionType(key: unknown): string {
   const id = str(key);
-  return T.missionTypes[id] ?? id;
+  return T.missionTypes[id] ?? (/^MT_/.test(id) ? humanizeId(id) : id);
 }
 
 function faction(key: unknown): string {

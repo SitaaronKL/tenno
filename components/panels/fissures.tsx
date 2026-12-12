@@ -60,7 +60,7 @@ const columns = helper.columns([
     header: ({ column }) => <SortableHeader column={column}>Node</SortableHeader>,
     cell: ({ row }) => (
       <TruncatedCell
-        text={`${row.original.node} · ${row.original.enemy}`}
+        text={[row.original.node, row.original.enemy].filter(Boolean).join(" · ")}
         className="text-muted-foreground"
       />
     ),

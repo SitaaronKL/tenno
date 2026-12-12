@@ -28,6 +28,10 @@ async function plus(name) {
 }
 
 const [regions, dict] = await Promise.all([plus("ExportRegions"), plus("dict.en")]);
+
+// Both upstreams trail a big update, Tau shipped with nodes, a mode and a syndicate neither knew.
+// The overlay fills only the gaps, so a name upstream learns later replaces the hand written one.
+const overlay = JSON.parse(readFileSync("scripts/de-names-overlay.json", "utf8"));
 const say = (path) => dict[path] ?? "";
 
 // The node reads "Everview Arc (Zariman)", the same shape WFCD writes.
@@ -82,6 +86,7 @@ for (const [path, entry] of Object.entries(languages)) {
 const out = {
   // Nodes keep enemy and mission type too, Void Storms name neither.
   nodes: {
+    ...overlay.nodes,
     ...Object.fromEntries(
       Object.entries(regions).flatMap(([key, r]) => {
         const node = regionNode(r);
@@ -93,13 +98,16 @@ const out = {
       Object.entries(solNodes).map(([key, n]) => [key, { value: n.value, enemy: n.enemy ?? "", type: n.type ?? "" }]),
     ),
   },
-  missionTypes: values(missionTypes),
-  factions: values(factions),
+  missionTypes: { ...overlay.missionTypes, ...values(missionTypes) },
+  factions: { ...overlay.factions, ...values(factions) },
   sortieBosses: Object.fromEntries(
     Object.entries(sortie.bosses).map(([key, boss]) => [key, { name: boss.name, faction: boss.faction }]),
   ),
   sortieModifiers: sortie.modifierTypes,
-  syndicates: Object.fromEntries(Object.entries(syndicates).map(([key, s]) => [key, s.name])),
+  syndicates: {
+    ...overlay.syndicates,
+    ...Object.fromEntries(Object.entries(syndicates).map(([key, s]) => [key, s.name])),
+  },
   bountyRewards,
   // Bare ids, the sortie and Archimedea modifiers. Small and hot, so they stay in the bundle.
   modifiers: Object.fromEntries(Object.entries(names).filter(([key]) => !key.startsWith("/"))),

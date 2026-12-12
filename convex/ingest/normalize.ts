@@ -12,6 +12,7 @@ import type {
   WorldState,
 } from "../../lib/contracts/worldstate";
 import { bountyNode, job } from "./bounties";
+import { NAME_TABLES } from "./nameTables";
 import { withStaticBounties } from "./staticBounties";
 import { currentArbitration, todaysIncursions } from "./schedules";
 
@@ -79,12 +80,26 @@ function tier(f: Raw): Fissure["tier"] {
   return named ?? TIERS[num(f.tierNum, 1) - 1] ?? "Lith";
 }
 
+// Warframestat passes a node it cannot name through as the raw id, Tau shipped as TauNode124.
+function knownNode(f: Raw): { node: string; enemy: string } {
+  const node = str(f.node);
+  const entry = NAME_TABLES.nodes[node];
+  if (entry) return { node: entry.value, enemy: entry.enemy };
+  return { node, enemy: str(f.enemyKey ?? f.enemy) };
+}
+
+// An unmapped mode arrives as the id with its MT_ cut, "Convoy_defense" for MT_CONVOY_DEFENSE.
+function knownMissionType(f: Raw): string {
+  const type = str(f.missionTypeKey ?? f.missionType);
+  if (!type.includes("_")) return type;
+  return NAME_TABLES.missionTypes[`MT_${type.toUpperCase()}`] ?? type.replace(/_/g, " ");
+}
+
 function fissures(raw: Raw): Fissure[] {
   return objects(raw.fissures).map((f) => ({
     key: str(f.id),
-    node: str(f.node),
-    missionType: str(f.missionTypeKey ?? f.missionType),
-    enemy: str(f.enemyKey ?? f.enemy),
+    ...knownNode(f),
+    missionType: knownMissionType(f),
     tier: tier(f),
     steelPath: Boolean(f.isHard),
     storm: Boolean(f.isStorm),

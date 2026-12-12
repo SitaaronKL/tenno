@@ -111,3 +111,28 @@ describe("normalize", () => {
     expect(ostron.jobs[0].rewards).toContain("Redirection");
   });
 });
+
+// Warframestat hands Tau through untranslated, node and enemy both the raw id. Captured 2026-12-11.
+describe("normalize, Tau", () => {
+  test("translates the raw Tau node and the half mapped convoy mode", () => {
+    const tau = normalize(
+      {
+        timestamp: "2026-12-11T22:00:00.000Z",
+        fissures: [
+          { id: "x", node: "TauNode156", nodeKey: "TauNode156", missionType: "Convoy_defense",
+            missionTypeKey: "Convoy_defense", enemy: "TauNode156", enemyKey: "TauNode156",
+            tier: "Omnia", tierNum: 6, isHard: true, isStorm: false,
+            activation: "2026-12-11T21:00:00.000Z", expiry: "2026-12-11T23:00:00.000Z" },
+        ],
+      },
+      Date.parse("2026-12-11T22:00:00.000Z"),
+    );
+    expect(tau.fissures[0]).toMatchObject({
+      node: "Basalt (Perita)",
+      enemy: "Sump Dazannah",
+      missionType: "Convoy",
+      tier: "Omnia",
+      steelPath: true,
+    });
+  });
+});

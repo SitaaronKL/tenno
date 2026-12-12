@@ -1,0 +1,24 @@
+# Update 45: Tau
+
+Shipped on PC 2026-12-09. Probed live on 2026-12-11.
+
+## What the feed showed
+
+Fissures on four new nodes, `TauNode104`, `TauNode124`, `TauNode155` and `TauNode156`, all Omnia (`VoidT6`), Normal and Steel Path. One new mission id, `MT_CONVOY_DEFENSE`. One new syndicate tag, `TauFornaxSyndicate`, with no jobs and the same 150 minute window as Hex. No new top level keys we could tell apart from the old set.
+
+Neither name upstream knew any of it. WFCD `warframe-worldstate-data` had no Tau keys and no open issue, the browse.wf export mirror had no Tau regions, and warframestat passed the raw ids through (`node` and `enemy` both `TauNode156`, mission `Convoy_defense`).
+
+## What changed
+
+1. `scripts/de-names-overlay.json` is a hand written gap filler for `build-de-names.mjs`: the twelve Tau nodes, Convoy, and Fornax Alliance. Upstream wins per key, so the overlay goes quiet on its own once WFCD catches up. Node names come from DE's `ExportRegions_en.json`; the export prints Fornax nodes in capitals, the wiki writes them as `Survival (Fornax)`, which is what we use.
+2. A mission id no table knows reads as words, `MT_SOME_NEW_MODE` becomes `Some New Mode`, so the next update does not print ids either.
+3. The warframestat fallback translates raw node ids and the `Convoy_defense` shape through the same table.
+4. The fissure row drops the `·` when the enemy is unknown.
+5. The rule form offers Convoy as a mission type.
+
+## Assumptions
+
+- Region 26 is Fornax and 27 is Perita in the world state. The export numbers them 25 and 26. Nothing reads `Region` today.
+- Fornax Drowners and Sump Dazannah are written straight into the node rows because their `FC_` ids are not known yet.
+- Coral runs Harvest in game but the feed says `MT_DEFENSE`, so a Coral fissure reads Defense, same as the game's fissure list.
+- Fornax Alliance gets a name but no bounty board: the world state ships no jobs and the drop tables have no Fornax bounty section yet. Add it to `build-static-bounties.mjs` once DE publishes one.
