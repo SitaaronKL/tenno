@@ -339,6 +339,7 @@ describe("normalizeDe, Tau", () => {
       ],
       SyndicateMissions: [
         { Tag: "TauFornaxSyndicate", Expiry: date(1797041003485), Nodes: [] },
+        { Tag: "TauFornaxSyndicate", Expiry: date(1797049999999), Nodes: [] },
       ],
     },
     1797038600000,
@@ -357,6 +358,13 @@ describe("normalizeDe, Tau", () => {
       enemy: "Fornax Drowners",
       missionType: "Survival",
     });
+  });
+
+  test("the Fornax board counts down to the current rotation, not the next one DE lists beside it", () => {
+    const fornax = tau.bounties!.find((b) => b.syndicate === "Fornax Alliance")!;
+    expect(fornax.node).toBe("Fornax (Tau)");
+    expect(fornax.expiresAt).toBe(1797041003485);
+    expect(fornax.jobs[0]).toMatchObject({ title: "Docks", level: "55 - 60" });
   });
 
   test("a mode no table knows yet still reads as words, not an MT_ id", () => {

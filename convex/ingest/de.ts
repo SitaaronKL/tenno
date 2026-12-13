@@ -359,11 +359,14 @@ export function bountyMissionType(jobType: string): string {
 }
 
 // Every board's expiry, by the name the panels use, so a board with no jobs still knows its clock.
-function boardExpiries(raw: Raw): Record<string, number> {
+// DE lists the next rotation beside the current one, so the soonest expiry still ahead is the board's.
+function boardExpiries(raw: Raw, at: number): Record<string, number> {
   const out: Record<string, number> = {};
   for (const s of arr(raw.SyndicateMissions)) {
     const tag = str(s.Tag);
-    out[T.syndicates[tag] ?? tag] = ms(s.Expiry);
+    const name = T.syndicates[tag] ?? tag;
+    const expiry = ms(s.Expiry);
+    if (expiry > at && !(out[name] > at && out[name] < expiry)) out[name] = expiry;
   }
   return out;
 }
@@ -390,7 +393,7 @@ function bounties(raw: Raw, at: number): Bounty[] {
         ),
       };
     });
-  return withStaticBounties(live, boardExpiries(raw), at);
+  return withStaticBounties(live, boardExpiries(raw, at), at);
 }
 
 // Conquests are the two weekly Archimedea sets. CT_LAB is Cavia in the Sanctum, CT_HEX is the Hex

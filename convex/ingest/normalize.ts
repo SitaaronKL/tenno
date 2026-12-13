@@ -233,9 +233,12 @@ function bounties(raw: Raw, at: number): Bounty[] {
     }));
   const expiries: Record<string, number> = {};
   // Warframestat leaves a syndicate it does not know as the raw tag, TauFornaxSyndicate.
+  // The next rotation is listed too, the soonest expiry still ahead is the current one.
   for (const s of objects(raw.syndicateMissions)) {
-    const name = str(s.syndicate);
-    expiries[NAME_TABLES.syndicates[name] ?? name] = ms(s.expiry);
+    const tag = str(s.syndicate);
+    const name = NAME_TABLES.syndicates[tag] ?? tag;
+    const expiry = ms(s.expiry);
+    if (expiry > at && !(expiries[name] > at && expiries[name] < expiry)) expiries[name] = expiry;
   }
   return withStaticBounties(live, expiries, at);
 }
