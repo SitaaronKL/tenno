@@ -12,6 +12,8 @@ const BOARDS: Record<string, string> = {
   ZarimanSyndicate: "The Holdfasts",
   EntratiLabSyndicate: "Cavia",
   HexSyndicate: "The Hex",
+  // Not in the oracle yet. When it lands, its rows light up the Fornax board with no other change.
+  TauFornaxSyndicate: "Fornax Alliance",
 };
 
 // Every challenge stem the three boards use, from browse.wf's ExportChallenges, read as a phrase.
@@ -127,7 +129,8 @@ function withRotation(board: Bounty, entries: BountyCycle["bounties"][string], c
     return {
       ...job,
       missionType: nodeMissionType(entry.node) || job.missionType,
-      node: nodeName(entry.node),
+      // A Fornax job's title is its hub, which says more than "Survival (Fornax)" would.
+      node: job.title ?? nodeName(entry.node),
       challenge: challengeLabel(entry.challenge),
     };
   });
@@ -148,7 +151,10 @@ export function withBountyCycle(state: WorldState, cycle: BountyCycle | null): W
     bountyCycle: cycle,
     bounties: (state.bounties ?? []).map((board) => {
       const entries = board.static ? byName[board.syndicate] : undefined;
-      return entries ? withRotation(board, entries, cycle) : board;
+      if (!entries) return board;
+      // Fornax rows run in hub order, so a short list would put one hub's modes on another hub's jobs.
+      const hubs = board.jobs.some((job) => job.missionPool);
+      return hubs && entries.length < board.jobs.length ? board : withRotation(board, entries, cycle);
     }),
   };
 }

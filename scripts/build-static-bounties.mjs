@@ -14,9 +14,17 @@ const BOARDS = [
   { syndicate: "Cavia", node: "Sanctum Anatomica (Deimos)", section: "entratiLabRewards", rows: /Entrati Lab Bounty$/i },
   { syndicate: "Vox Solaris", node: "Fortuna (Venus)", section: "solarisBountyRewards", rows: /PROFIT-TAKER/i },
   { syndicate: "The Hex", node: "Höllvania Central Mall (Höllvania)", section: "hexRewards", rows: /WF1999 Bounty$/i },
-  // Three hubs share one syndicate, so each job is titled by its hub, Docks, Junkyard or Casino.
+  // Three hubs share one syndicate, so each job is titled by its hub. DE's table says Docks, Junkyard
+  // and Casino; the 45.0.0 patch notes give each hub's reward pool, which matches them one to one.
   { syndicate: "Fornax Alliance", node: "Fornax (Tau)", section: "tauRewards", rows: /Tau Fornax \w+ Bounty$/i, hub: /^Tau Fornax (\w+) Bounty$/i },
 ];
+
+// The hub each Fornax table belongs to and the modes its giver can hand out, from the 45.0.0 patch notes.
+const FORNAX_HUBS = {
+  Docks: { name: "Manifold 90-BF", pool: ["Spy", "Racket", "Mayhem", "Survival"] },
+  Junkyard: { name: "Elder Rustgarden", pool: ["Spy", "Racket", "Assassination", "Void Cascade"] },
+  Casino: { name: "Lastbloom Lounge", pool: ["Void Cascade", "Mayhem", "Survival", "Assassination"] },
+};
 
 // The mirror trails a new board by days, DE's own page has it the day it ships.
 const DE_PAGE = "https://www.warframe.com/droptables";
@@ -120,7 +128,11 @@ const boards = BOARDS.map((board, index) => {
     return {
       syndicate: board.syndicate,
       node: board.node,
-      jobs: firsts.map(({ name, ...job }) => ({ ...job, title: name.match(board.hub)?.[1] ?? title(name) })),
+      jobs: firsts.map(({ name, ...job }) => {
+        const hub = FORNAX_HUBS[name.match(board.hub)?.[1] ?? ""];
+        if (!hub) throw new Error(`${name}: no hub mapped, check FORNAX_HUBS`);
+        return { ...job, title: hub.name, missionPool: hub.pool };
+      }),
     };
   }
 

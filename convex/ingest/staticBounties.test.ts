@@ -32,10 +32,11 @@ describe("fixed boards", () => {
     const fornax = filled.find((b) => b.syndicate === "Fornax Alliance")!;
     expect(fornax.node).toBe("Fornax (Tau)");
     expect(fornax.jobs.map((j) => j.title)).toEqual([
-      ...Array(4).fill("Docks"),
-      ...Array(4).fill("Junkyard"),
-      ...Array(4).fill("Casino"),
+      ...Array(4).fill("Manifold 90-BF"),
+      ...Array(4).fill("Elder Rustgarden"),
+      ...Array(4).fill("Lastbloom Lounge"),
     ]);
+    expect(fornax.jobs[8].missionPool).toEqual(["Void Cascade", "Mayhem", "Survival", "Assassination"]);
     expect(fornax.jobs[0]).toMatchObject({ level: "55 - 60", minLevel: 55, maxLevel: 60 });
     expect(fornax.jobs[3].rewards).toContain("4X Fornax Alliance Ace Card");
 

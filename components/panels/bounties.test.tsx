@@ -211,3 +211,31 @@ describe("a hidden board", () => {
     expect(screen.getByRole("radio", { name: "Vox" })).toBeInTheDocument();
   });
 });
+
+describe("Fornax board before anyone publishes its rotation", () => {
+  it("names the hub and lists what it can roll", () => {
+    render(
+      <HiddenSet hidden={new Set()}>
+        <BountiesPanel
+          bounties={[
+            {
+              syndicate: "Fornax Alliance",
+              node: "Fornax (Tau)",
+              expiresAt: now + 3_600_000,
+              static: true,
+              jobs: [
+                {
+                  level: "85 - 90", minLevel: 85, maxLevel: 90, standing: 0, rewards: [],
+                  title: "Lastbloom Lounge",
+                  missionPool: ["Void Cascade", "Mayhem", "Survival", "Assassination"],
+                },
+              ],
+            },
+          ]}
+        />
+      </HiddenSet>,
+    );
+    expect(screen.getByText("Lastbloom Lounge")).toBeInTheDocument();
+    expect(screen.getByText("Void Cascade, Mayhem, Survival or Assassination")).toBeInTheDocument();
+  });
+});

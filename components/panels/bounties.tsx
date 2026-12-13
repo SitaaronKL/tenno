@@ -33,6 +33,13 @@ export function chance(percent: number): string {
   return `${Number(percent.toFixed(2))}%`;
 }
 
+// Until someone publishes the rotation, the row says what the board could roll, "Spy, Racket or Mayhem".
+export function poolText(job: BountyJob): string {
+  if (job.missionType || !job.missionPool?.length) return "";
+  const pool = job.missionPool;
+  return pool.length === 1 ? pool[0] : `${pool.slice(0, -1).join(", ")} or ${pool[pool.length - 1]}`;
+}
+
 // The board is on one rotation right now, so that pool is worth reading first.
 export function inRotationOrder(table: RewardChances[], current?: string): RewardChances[] {
   if (!current) return table;
@@ -110,7 +117,7 @@ function Job({
           <span className="shrink-0 truncate font-medium">{missionOf(job)}</span>
           {/* The node and the bonus objective come from the browse.wf rotation, so both can be absent. */}
           <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-            {[job.node, job.challenge].filter(Boolean).join(", ")}
+            {[job.node, job.challenge, poolText(job)].filter(Boolean).join(", ")}
           </span>
           {job.standing > 0 ? (
             <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">

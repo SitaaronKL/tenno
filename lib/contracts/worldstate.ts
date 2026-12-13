@@ -64,6 +64,8 @@ export interface BountyJob {
   node?: string;
   // The job's bonus objective in a few words, derived from the challenge path in the same rotation.
   challenge?: string;
+  // The modes a fixed board can roll, shown while nobody publishes which one this rotation runs.
+  missionPool?: string[];
   // The drop table behind a fixed board, per rotation. Absent on live boards, upstream sends no odds.
   rewardTable?: RewardChances[];
 }

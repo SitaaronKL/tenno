@@ -163,6 +163,8 @@ const bounty = v.object({
       // Optional, the node and the bonus objective come from the browse.wf rotation.
       node: v.optional(v.string()),
       challenge: v.optional(v.string()),
+      // Optional, a fixed board whose rotation nobody publishes lists the modes it can roll.
+      missionPool: v.optional(v.array(v.string())),
       // Optional, only a fixed board carries drop chances.
       rewardTable: v.optional(
         v.array(

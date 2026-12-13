@@ -99,3 +99,25 @@ describe("withBountyCycle", () => {
     expect(jobs[1].missionType).toBeUndefined();
   });
 });
+
+// The oracle does not list Fornax yet. These pin what happens on the day it does.
+describe("withBountyCycle, Fornax", () => {
+  const tau = normalizeDe(
+    { Time: 1797038600, SyndicateMissions: [{ Tag: "TauFornaxSyndicate", Expiry: { $date: { $numberLong: "1797041003485" } } }] },
+    1797038600000,
+  );
+  const fornax = (state: typeof tau) => state.bounties!.find((b) => b.syndicate === "Fornax Alliance")!;
+  const nodes = ["TauNode124", "TauNode120", "TauNode112", "TauNode122", "TauNode102", "TauNode104",
+    "TauNode120", "TauNode122", "TauNode104", "TauNode112", "TauNode124", "TauNode104"];
+
+  test("a full list names every job's mode and keeps the hub beside it", () => {
+    const cycle = { ...sample, bounties: { TauFornaxSyndicate: nodes.map((node) => ({ node, challenge: "" })) } };
+    const top = fornax(withBountyCycle(tau, cycle)).jobs[11];
+    expect(top).toMatchObject({ missionType: "Void Cascade", node: "Lastbloom Lounge", level: "85 - 90" });
+  });
+
+  test("a short list is ignored rather than put on the wrong jobs", () => {
+    const cycle = { ...sample, bounties: { TauFornaxSyndicate: nodes.slice(0, 4).map((node) => ({ node, challenge: "" })) } };
+    expect(fornax(withBountyCycle(tau, cycle)).jobs.every((j) => j.missionType === undefined)).toBe(true);
+  });
+});

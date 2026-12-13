@@ -364,7 +364,7 @@ describe("normalizeDe, Tau", () => {
     const fornax = tau.bounties!.find((b) => b.syndicate === "Fornax Alliance")!;
     expect(fornax.node).toBe("Fornax (Tau)");
     expect(fornax.expiresAt).toBe(1797041003485);
-    expect(fornax.jobs[0]).toMatchObject({ title: "Docks", level: "55 - 60" });
+    expect(fornax.jobs[0]).toMatchObject({ title: "Manifold 90-BF", level: "55 - 60" });
   });
 
   test("a mode no table knows yet still reads as words, not an MT_ id", () => {

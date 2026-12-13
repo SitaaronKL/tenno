@@ -10,6 +10,7 @@ interface StaticJob {
   minLevel: number;
   maxLevel: number;
   title?: string;
+  missionPool?: string[];
   rewardTable: RewardChances[];
 }
 
@@ -41,6 +42,7 @@ function staticJob(job: StaticJob): BountyJob {
     standing: 0,
     rewards: job.rewardTable.flatMap((r) => r.rewards.map((x) => x.item)),
     title: job.title,
+    ...(job.missionPool ? { missionPool: job.missionPool } : {}),
     rewardTable: job.rewardTable,
   };
 }
