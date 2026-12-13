@@ -232,7 +232,11 @@ function bounties(raw: Raw, at: number): Bounty[] {
       }),
     }));
   const expiries: Record<string, number> = {};
-  for (const s of objects(raw.syndicateMissions)) expiries[str(s.syndicate)] = ms(s.expiry);
+  // Warframestat leaves a syndicate it does not know as the raw tag, TauFornaxSyndicate.
+  for (const s of objects(raw.syndicateMissions)) {
+    const name = str(s.syndicate);
+    expiries[NAME_TABLES.syndicates[name] ?? name] = ms(s.expiry);
+  }
   return withStaticBounties(live, expiries, at);
 }
 

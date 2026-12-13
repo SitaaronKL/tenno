@@ -31,6 +31,7 @@ export const HIDDEN_GROUPS: HiddenGroup[] = [
       { key: "board.cavia", label: "Cavia" },
       { key: "board.vox", label: "Vox" },
       { key: "board.hex", label: "Hex" },
+      { key: "board.fornax", label: "Fornax" },
     ],
   },
   {
@@ -84,6 +85,7 @@ const BOARDS: Record<string, string> = {
   Cavia: "board.cavia",
   "Vox Solaris": "board.vox",
   "The Hex": "board.hex",
+  "Fornax Alliance": "board.fornax",
 };
 
 // A syndicate we do not know cannot be hidden, it is still worth showing.

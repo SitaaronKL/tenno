@@ -168,6 +168,7 @@ describe("the bounty syndicate picker", () => {
       "Cavia",
       "Vox Solaris",
       "The Hex",
+      "Fornax Alliance",
     ]) {
       expect(await screen.findByRole("checkbox", { name })).toBeInTheDocument();
     }

@@ -8,6 +8,7 @@ const NODES: Record<string, string> = {
   Cavia: "Sanctum Anatomica (Deimos)",
   "The Holdfasts": "Chrysalith (Zariman)",
   "The Hex": "Höllvania Central Mall (Höllvania)",
+  "Fornax Alliance": "Fornax (Tau)",
 };
 
 export function bountyNode(syndicate: string): string {

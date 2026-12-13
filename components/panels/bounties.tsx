@@ -25,7 +25,7 @@ export function levelRange(job: BountyJob): string {
 
 // Most people run a board for the mission, so the row names that and hides the rest.
 export function missionOf(job: BountyJob): string {
-  return job.missionType ?? "Bounty";
+  return job.missionType ?? job.title ?? "Bounty";
 }
 
 // Chances come out of the drop tables to two decimals, trailing zeros read as false precision.
@@ -133,7 +133,7 @@ function Job({
   );
 }
 
-// Short names keep seven boards on one toggle row.
+// Short names keep eight boards on one toggle row.
 const SHORT: Record<string, string> = {
   Ostron: "Cetus",
   Ostrons: "Cetus",
@@ -143,6 +143,7 @@ const SHORT: Record<string, string> = {
   Cavia: "Cavia",
   "Vox Solaris": "Vox",
   "The Hex": "Hex",
+  "Fornax Alliance": "Fornax",
 };
 
 export function BountiesPanel({ bounties }: { bounties: Bounty[] }) {

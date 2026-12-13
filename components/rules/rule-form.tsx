@@ -27,6 +27,7 @@ const SYNDICATES = [
   "Cavia",
   "Vox Solaris",
   "The Hex",
+  "Fornax Alliance",
 ] as const;
 
 // One message when the new week is first seen, these are its sections.

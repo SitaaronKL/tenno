@@ -14,7 +14,34 @@ const BOARDS = [
   { syndicate: "Cavia", node: "Sanctum Anatomica (Deimos)", section: "entratiLabRewards", rows: /Entrati Lab Bounty$/i },
   { syndicate: "Vox Solaris", node: "Fortuna (Venus)", section: "solarisBountyRewards", rows: /PROFIT-TAKER/i },
   { syndicate: "The Hex", node: "Höllvania Central Mall (Höllvania)", section: "hexRewards", rows: /WF1999 Bounty$/i },
+  // Three hubs share one syndicate, so each job is titled by its hub, Docks, Junkyard or Casino.
+  { syndicate: "Fornax Alliance", node: "Fornax (Tau)", section: "tauRewards", rows: /Tau Fornax \w+ Bounty$/i, hub: /^Tau Fornax (\w+) Bounty$/i },
 ];
+
+// The mirror trails a new board by days, DE's own page has it the day it ships.
+const DE_PAGE = "https://www.warframe.com/droptables";
+
+// DE writes a board as one table: a level header row, a stage header, then item and chance rows.
+function deSection(html, id) {
+  const start = html.indexOf(`<h3 id="${id}"`);
+  if (start < 0) return null;
+  const end = html.indexOf("<h3", start + 4);
+  const rows = [];
+  let current = null;
+  for (const tr of html.slice(start, end < 0 ? undefined : end).split("<tr>").slice(1)) {
+    const level = tr.match(/<th colspan="3">([^<]*)<\/th>/);
+    if (level) {
+      current = { bountyLevel: level[1], rewards: [] };
+      rows.push(current);
+      continue;
+    }
+    // Each item row opens with an empty padding cell.
+    const cells = [...tr.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]).filter(Boolean);
+    const chance = cells[1]?.match(/\(([\d.]+)%\)/);
+    if (current && cells[0] && chance) current.rewards.push({ itemName: cells[0], chance: Number(chance[1]) });
+  }
+  return rows;
+}
 
 const ROTATIONS = ["A", "B", "C"];
 
@@ -43,9 +70,18 @@ function title(name) {
 }
 
 const [all, info] = await Promise.all([load(ALL), load(INFO)]);
+let dePage = null;
 
-const boards = BOARDS.map((board) => {
-  const section = all[board.section];
+async function sectionOf(board) {
+  if (Array.isArray(all[board.section])) return all[board.section];
+  dePage ??= await (await fetch(DE_PAGE)).text();
+  return deSection(dePage, board.section);
+}
+
+const sections = await Promise.all(BOARDS.map(sectionOf));
+
+const boards = BOARDS.map((board, index) => {
+  const section = sections[index];
   if (!Array.isArray(section)) throw new Error(`${board.section} is not a list, the mirror changed shape`);
   const rows = section.filter((row) => board.rows.test(String(row.bountyLevel).replace(/\s+/g, " ").trim()));
   if (rows.length === 0) throw new Error(`${board.section}: no rows matched ${board.rows}`);
@@ -71,6 +107,22 @@ const boards = BOARDS.map((board) => {
     }
     return { level: `${minLevel} - ${maxLevel}`, minLevel, maxLevel, name, rewardTable };
   });
+
+  if (board.hub) {
+    // DE repeats the lowest band per hub with a lone chips row after the real pool, the first one is the board.
+    const seen = new Set();
+    const firsts = jobs.filter((j) => {
+      const key = `${j.name}|${j.level}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return {
+      syndicate: board.syndicate,
+      node: board.node,
+      jobs: firsts.map(({ name, ...job }) => ({ ...job, title: name.match(board.hub)?.[1] ?? title(name) })),
+    };
+  }
 
   // Profit Taker runs four phases at the same level, so those jobs need their name to tell them apart.
   const bands = new Set(jobs.map((j) => j.level));

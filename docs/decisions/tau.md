@@ -21,4 +21,6 @@ Neither name upstream knew any of it. WFCD `warframe-worldstate-data` had no Tau
 - Region 26 is Fornax and 27 is Perita in the world state. The export numbers them 25 and 26. Nothing reads `Region` today.
 - Fornax Drowners and Sump Dazannah are written straight into the node rows because their `FC_` ids are not known yet.
 - Coral runs Harvest in game but the feed says `MT_DEFENSE`, so a Coral fissure reads Defense, same as the game's fissure list.
-- Fornax Alliance gets a name but no bounty board: the world state ships no jobs and the drop tables have no Fornax bounty section yet. Add it to `build-static-bounties.mjs` once DE publishes one.
+- Fornax Alliance is a fixed board, like Hex: the world state ships it with no jobs. DE's drop table page has a `tauRewards` section the WFCD mirror had not scraped, so `build-static-bounties.mjs` reads a section straight from DE's page when the mirror lacks it.
+- DE lists three Fornax boards, Docks, Junkyard and Casino, four bands each (55 to 90). Each band also repeats at 55 to 60 twice with a lone 270000 chips row; we keep the first, real pool and drop the repeats. Which hub is which (Lastbloom Lounge, Manifold 90-BF, Elder Rustgarden) is not stated, so jobs carry DE's names.
+- Fixed boards print their job title in the row now, so the three hubs read apart.

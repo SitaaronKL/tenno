@@ -20,12 +20,24 @@ describe("fixed boards", () => {
       "Cavia",
       "Vox Solaris",
       "The Hex",
+      "Fornax Alliance",
     ]);
     const holdfasts = filled.find((b) => b.syndicate === "The Holdfasts")!;
     expect(holdfasts.node).toBe("Chrysalith (Zariman)");
     expect(holdfasts.jobs).toHaveLength(5);
     expect(holdfasts.jobs[0]).toMatchObject({ level: "50 - 55", minLevel: 50, maxLevel: 55 });
     expect(holdfasts.jobs[0].rewards).toContain("Voidplume Down");
+
+    // Fornax Alliance runs three hubs on one board, each job says which hub it belongs to.
+    const fornax = filled.find((b) => b.syndicate === "Fornax Alliance")!;
+    expect(fornax.node).toBe("Fornax (Tau)");
+    expect(fornax.jobs.map((j) => j.title)).toEqual([
+      ...Array(4).fill("Docks"),
+      ...Array(4).fill("Junkyard"),
+      ...Array(4).fill("Casino"),
+    ]);
+    expect(fornax.jobs[0]).toMatchObject({ level: "55 - 60", minLevel: 55, maxLevel: 60 });
+    expect(fornax.jobs[3].rewards).toContain("4X Fornax Alliance Ace Card");
 
     const cavia = filled.find((b) => b.syndicate === "Cavia")!;
     expect(cavia.node).toBe("Sanctum Anatomica (Deimos)");
@@ -102,6 +114,7 @@ describe("fixed boards", () => {
       "Cavia",
       "Vox Solaris",
       "The Hex",
+      "Fornax Alliance",
     ]);
     expect(filled[0].expiresAt).toBe(Date.parse("2026-08-30T03:22:06.431Z"));
   });
