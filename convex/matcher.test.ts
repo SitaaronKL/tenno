@@ -252,6 +252,40 @@ const cases: { name: string; filter: RuleFilter; event: { kind: string; payload:
     want: false,
   },
   {
+    name: "on the Fornax board top means each hub's last row",
+    filter: { kind: "bounty", syndicates: null, level: "top", missionTypes: ["Survival"] },
+    event: {
+      kind: "bounty",
+      payload: {
+        syndicate: "Fornax Alliance",
+        jobs: [
+          { title: "Manifold 90-BF", missionType: "Spy" },
+          { title: "Manifold 90-BF", missionType: "Survival" },
+          { title: "Lastbloom Lounge", missionType: "Void Cascade" },
+          { title: "Lastbloom Lounge", missionType: "Mayhem" },
+        ],
+      },
+    },
+    want: true,
+  },
+  {
+    name: "a Fornax hub's lower row is not its top",
+    filter: { kind: "bounty", syndicates: null, level: "top", missionTypes: ["Spy"] },
+    event: {
+      kind: "bounty",
+      payload: {
+        syndicate: "Fornax Alliance",
+        jobs: [
+          { title: "Manifold 90-BF", missionType: "Spy" },
+          { title: "Manifold 90-BF", missionType: "Survival" },
+          { title: "Lastbloom Lounge", missionType: "Void Cascade" },
+          { title: "Lastbloom Lounge", missionType: "Mayhem" },
+        ],
+      },
+    },
+    want: false,
+  },
+  {
     name: "Exterminate finds Extermination, upstream never agrees on the suffix",
     filter: { kind: "bounty", syndicates: null, level: null, missionTypes: ["Exterminate"] },
     event: {

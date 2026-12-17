@@ -51,13 +51,20 @@ export function bountyRows(
   filter: Extract<RuleFilter, { kind: "bounty" }>,
   payload: unknown,
 ): Rec[] {
-  const jobs = arr(rec(payload).jobs).map(rec);
-  const wanted =
+  // Fornax prints three hubs on one board, a job's title names its hub, so levels count per hub.
+  const groups: Rec[][] = [];
+  for (const job of arr(rec(payload).jobs).map(rec)) {
+    const last = groups.at(-1);
+    if (last && str(last[0].title) === str(job.title)) last.push(job);
+    else groups.push([job]);
+  }
+  const wanted = groups.flatMap((jobs) =>
     filter.level === null
       ? jobs
       : filter.level === "top"
         ? jobs.slice(jobs.length >= 7 ? -2 : -1)
-        : jobs.slice(filter.level - 1, filter.level);
+        : jobs.slice(filter.level - 1, filter.level),
+  );
   if (filter.missionTypes === null || filter.missionTypes.length === 0) return wanted;
   return wanted.filter((j) => oneOf(filter.missionTypes, str(j.missionType)));
 }

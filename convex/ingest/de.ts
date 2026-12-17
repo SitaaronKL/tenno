@@ -20,6 +20,7 @@ import { bountyNode, job } from "./bounties";
 import { nodeEnemy, nodeMissionType, nodeName as node } from "./names";
 import { currentArbitration, todaysIncursions } from "./schedules";
 import { STALE_AFTER_MS } from "./normalize";
+import { withFornaxModes } from "./fornaxCycle";
 import { withStaticBounties } from "./staticBounties";
 import { NAME_TABLES, type NameEntry } from "./nameTables";
 
@@ -371,6 +372,17 @@ function boardExpiries(raw: Raw, at: number): Record<string, number> {
   return out;
 }
 
+// The seed of the rotation that is live now, picked the same way boardExpiries picks the clock.
+function boardSeed(raw: Raw, at: number, tag: string): number | undefined {
+  let best: { expiry: number; seed: number } | undefined;
+  for (const s of arr(raw.SyndicateMissions)) {
+    if (str(s.Tag) !== tag || typeof s.Seed !== "number") continue;
+    const expiry = ms(s.Expiry);
+    if (expiry > at && (!best || expiry < best.expiry)) best = { expiry, seed: s.Seed };
+  }
+  return best?.seed;
+}
+
 // Only the open world syndicates hand out bounties, every other entry is a mission offering rotation.
 function bounties(raw: Raw, at: number): Bounty[] {
   const live = arr(raw.SyndicateMissions)
@@ -393,7 +405,10 @@ function bounties(raw: Raw, at: number): Bounty[] {
         ),
       };
     });
-  return withStaticBounties(live, boardExpiries(raw, at), at);
+  return withFornaxModes(
+    withStaticBounties(live, boardExpiries(raw, at), at),
+    boardSeed(raw, at, "TauFornaxSyndicate"),
+  );
 }
 
 // Conquests are the two weekly Archimedea sets. CT_LAB is Cavia in the Sanctum, CT_HEX is the Hex
