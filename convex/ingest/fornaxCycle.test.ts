@@ -23,6 +23,9 @@ const SEEN: Record<number, Record<string, string[]>> = {
   99782: {
     "Elder Rustgarden": ["Racket", "Assassination", "Void Cascade", "Spy"],
   },
+  81363: {
+    "Elder Rustgarden": ["Assassination", "Spy", "Racket", "Void Cascade"],
+  },
 };
 
 function board(seed: number) {
