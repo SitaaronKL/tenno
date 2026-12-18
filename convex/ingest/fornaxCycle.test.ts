@@ -4,15 +4,24 @@ import { seededShuffle } from "./fornaxCycle";
 
 const date = (n: number) => ({ $date: { $numberLong: String(n) } });
 
-// Boards read off the game on 2026-12-16, lowest level first.
+// Boards read off the game on 2026-12-16 and 17, lowest level first.
 const SEEN: Record<number, Record<string, string[]>> = {
   386: {
     "Manifold 90-BF": ["Racket", "Survival", "Spy", "Mayhem"],
+    "Elder Rustgarden": ["Assassination", "Racket", "Void Cascade", "Spy"],
     "Lastbloom Lounge": ["Survival", "Mayhem", "Void Cascade", "Assassination"],
   },
   27399: {
     "Manifold 90-BF": ["Spy", "Mayhem", "Racket", "Survival"],
+    "Elder Rustgarden": ["Void Cascade", "Spy", "Racket", "Assassination"],
     "Lastbloom Lounge": ["Void Cascade", "Assassination", "Survival", "Mayhem"],
+  },
+  59014: {
+    "Elder Rustgarden": ["Racket", "Assassination", "Void Cascade", "Spy"],
+    "Lastbloom Lounge": ["Void Cascade", "Assassination", "Mayhem", "Survival"],
+  },
+  99782: {
+    "Elder Rustgarden": ["Racket", "Assassination", "Void Cascade", "Spy"],
   },
 };
 
@@ -48,12 +57,6 @@ describe("withFornaxModes", () => {
       }
     });
   }
-
-  test("Elder Rustgarden keeps its pool until its order is solved", () => {
-    const elder = board(386).jobs.filter((j) => j.title === "Elder Rustgarden");
-    expect(elder).toHaveLength(4);
-    expect(elder.every((j) => j.missionType === undefined && j.missionPool?.length === 4)).toBe(true);
-  });
 
   test("the seed is the current rotation's, not the next one DE lists beside it", () => {
     expect(board(386).jobs[0].missionType).toBe("Racket");

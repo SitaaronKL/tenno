@@ -8,8 +8,9 @@ const INC = BigInt("0x14057B7EF767814F");
 const LOW30 = BigInt(0x3fffffff);
 const HIGH = BigInt(32);
 
-export function seededShuffle<T>(items: T[], seed: number): T[] {
+export function seededShuffle<T>(items: T[], seed: number, skip = 0): T[] {
   let state = BigInt(seed);
+  for (let i = 0; i < skip; i++) state = (MUL * state + INC) & MASK;
   const between = (min: number, max: number) => {
     if (max === min) return min;
     state = (MUL * state + INC) & MASK;
@@ -23,11 +24,12 @@ export function seededShuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
-// Each hub's list before the shuffle, solved from the board on seed 386 and confirmed tier for
-// tier on seed 27399. Elder Rustgarden fits no plain shuffle yet, so it keeps its mode pool.
-export const HUB_ORDER: Record<string, string[]> = {
-  "Manifold 90-BF": ["Mayhem", "Spy", "Survival", "Racket"],
-  "Lastbloom Lounge": ["Assassination", "Void Cascade", "Mayhem", "Survival"],
+// Each hub's list before the shuffle, solved from boards read in game. Elder Rustgarden shuffles
+// 30 draws further along the same sequence, the only fit for all four of its boards.
+export const HUB_ORDER: Record<string, { modes: string[]; skip: number }> = {
+  "Manifold 90-BF": { modes: ["Mayhem", "Spy", "Survival", "Racket"], skip: 0 },
+  "Elder Rustgarden": { modes: ["Racket", "Spy", "Assassination", "Void Cascade"], skip: 30 },
+  "Lastbloom Lounge": { modes: ["Assassination", "Void Cascade", "Mayhem", "Survival"], skip: 0 },
 };
 
 // Jobs run in hub order and level order within a hub, so a hub's nth job is the shuffle's nth mode.
@@ -36,7 +38,7 @@ export function withFornaxModes(boards: Bounty[], seed: number | undefined): Bou
   return boards.map((board) => {
     if (board.syndicate !== "Fornax Alliance") return board;
     const modes: Record<string, string[]> = {};
-    for (const [hub, order] of Object.entries(HUB_ORDER)) modes[hub] = seededShuffle(order, seed);
+    for (const [hub, { modes: order, skip }] of Object.entries(HUB_ORDER)) modes[hub] = seededShuffle(order, seed, skip);
     const seen: Record<string, number> = {};
     const jobs = board.jobs.map((job) => {
       const hub = job.title ?? "";
