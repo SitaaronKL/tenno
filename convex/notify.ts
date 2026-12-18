@@ -80,7 +80,8 @@ function summarize(event: Doc<"worldEvents"> | null, rule: Doc<"rules"> | null):
           const bonus = text(j.challenge) ? ` (${text(j.challenge)})` : "";
           // Fornax spans three hubs, so its rows say which one.
           const hub = p.syndicate === "Fornax Alliance" && text(j.title) ? `, ${text(j.title)}` : "";
-          return `${text(j.missionType) || "Bounty"}${band}${bonus}${hub}`;
+          const tier = typeof j.tier === "number" ? `T${j.tier} ` : "";
+          return `${tier}${text(j.missionType) || "Bounty"}${band}${bonus}${hub}`;
         })
         .join("; ");
       const board = text(p.syndicate);

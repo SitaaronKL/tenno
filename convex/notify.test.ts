@@ -236,7 +236,7 @@ describe("what a bounty text says", () => {
     expect(sent.texts).toHaveLength(1);
     const body = sent.texts[0].text;
     // The bonus objective rides along, so the reader knows the catch before loading in.
-    expect(body).toContain("Hex: Extermination 115-120 (Exterminate without abilities)");
+    expect(body).toMatch(/Hex: T\d Extermination 115-120 \(Exterminate without abilities\)/);
     expect(body).not.toMatch(/: bounty/);
   });
 });

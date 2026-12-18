@@ -58,13 +58,15 @@ export function bountyRows(
     if (last && str(last[0].title) === str(job.title)) last.push(job);
     else groups.push([job]);
   }
-  const wanted = groups.flatMap((jobs) =>
-    filter.level === null
+  // Each row carries its tier, the position players call it by, "T5", counted within its hub.
+  const wanted = groups.flatMap((group) => {
+    const jobs: Rec[] = group.map((job, index) => ({ ...job, tier: index + 1 }));
+    return filter.level === null
       ? jobs
       : filter.level === "top"
         ? jobs.slice(jobs.length >= 7 ? -2 : -1)
-        : jobs.slice(filter.level - 1, filter.level),
-  );
+        : jobs.slice(filter.level - 1, filter.level);
+  });
   if (filter.missionTypes === null || filter.missionTypes.length === 0) return wanted;
   return wanted.filter((j) => oneOf(filter.missionTypes, str(j.missionType)));
 }
