@@ -81,6 +81,15 @@ export const snapshot = internalQuery({
   },
 });
 
+const CRON_GAP = 5 * 60_000;
+
+// The cron can land just before a bounty reset and leave the boards empty for five minutes, so
+// a pull inside that window books one more for just after the reset.
+export function rolloverPull(state: WorldState, now: number): number | null {
+  const next = Math.min(...(state.bounties ?? []).map((b) => b.expiresAt).filter((at) => at > now));
+  return Number.isFinite(next) && next - now <= CRON_GAP ? next - now + 15_000 : null;
+}
+
 // DE is the source of truth and is seconds fresh. Warframestat parses the same feed but can lag
 // by hours, so it is only worth reading when DE will not answer or answers with something else.
 export const pull = internalAction({
@@ -119,6 +128,8 @@ export const pull = internalAction({
     await ctx.runMutation(internal.ingest.apply.apply, { platform: args.platform, state });
     // worldstate.get carries no clock, so expiry is applied here, right after the write.
     await ctx.runMutation(internal.ingest.prune.prune, { platform: args.platform });
+    const wait = rolloverPull(state, now);
+    if (wait !== null) await ctx.scheduler.runAfter(wait, internal.ingest.pull.pull, { platform: args.platform });
     return null;
   },
 });

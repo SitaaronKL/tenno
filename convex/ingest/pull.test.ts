@@ -7,6 +7,8 @@ const cycle = cycleRaw as { expiry: number };
 import warframestat from "./__fixtures__/pc.json";
 import schema from "../schema";
 import { internal } from "../_generated/api";
+import type { WorldState } from "../../lib/contracts/worldstate";
+import { rolloverPull } from "./pull";
 
 // convex-test wants paths relative to the convex root, this test sits one directory down.
 const modules = Object.fromEntries(
@@ -237,5 +239,23 @@ describe("the fixed board rotation", () => {
     expect(board.rotation).toBeUndefined();
     expect(board.jobs[0].missionType).toBeUndefined();
     expect(board.jobs).toHaveLength(5);
+  });
+});
+
+const boards = (...expiries: number[]) =>
+  ({ bounties: expiries.map((expiresAt) => ({ syndicate: "The Hex", expiresAt, jobs: [] })) }) as unknown as WorldState;
+
+describe("rolloverPull", () => {
+  test("books a pull just after a reset inside the cron gap", () => {
+    expect(rolloverPull(boards(1_000 + 60_000), 1_000)).toBe(75_000);
+  });
+
+  test("leaves a reset past the next cron to the cron", () => {
+    expect(rolloverPull(boards(1_000 + 6 * 60_000), 1_000)).toBeNull();
+  });
+
+  test("ignores boards already over and an empty list", () => {
+    expect(rolloverPull(boards(500), 1_000)).toBeNull();
+    expect(rolloverPull({} as WorldState, 1_000)).toBeNull();
   });
 });
