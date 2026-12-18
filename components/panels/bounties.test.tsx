@@ -239,3 +239,37 @@ describe("Fornax board before anyone publishes its rotation", () => {
     expect(screen.getByText("Void Cascade, Mayhem, Survival or Assassination")).toBeInTheDocument();
   });
 });
+
+describe("Fornax board with its modes known", () => {
+  const job = (title: string, missionType: string, minLevel: number) => ({
+    level: `${minLevel} - ${minLevel + 5}`, minLevel, maxLevel: minLevel + 5, standing: 0, rewards: [],
+    title, missionType, node: title,
+  });
+
+  it("heads each hub once and keeps the hub out of its rows", () => {
+    render(
+      <HiddenSet hidden={new Set()}>
+        <BountiesPanel
+          bounties={[
+            {
+              syndicate: "Fornax Alliance",
+              node: "Fornax (Tau)",
+              expiresAt: now + 3_600_000,
+              static: true,
+              jobs: [
+                job("Manifold 90-BF", "Mayhem", 55),
+                job("Manifold 90-BF", "Spy", 85),
+                job("Elder Rustgarden", "Racket", 55),
+                job("Elder Rustgarden", "Void Cascade", 85),
+              ],
+            },
+          ]}
+        />
+      </HiddenSet>,
+    );
+    expect(screen.getByRole("heading", { name: "Manifold 90-BF" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Elder Rustgarden" })).toBeInTheDocument();
+    expect(screen.getAllByText("Manifold 90-BF")).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Elder Rustgarden" })).toHaveTextContent("Void Cascade");
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Anchor, Dices, MapPin, Wrench, type LucideIcon } from "lucide-react";
 
 import { Segmented } from "@/components/segmented";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -97,11 +98,13 @@ function Chevron({ open }: { open: boolean }) {
 
 function Job({
   job,
+  hub,
   rotation,
   open,
   onOpenChange,
 }: {
   job: BountyJob;
+  hub?: string;
   rotation?: string;
   open: boolean;
   onOpenChange: (next: boolean) => void;
@@ -114,10 +117,12 @@ function Job({
           <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
             {levelRange(job)}
           </span>
-          <span className="shrink-0 truncate font-medium">{missionOf(job)}</span>
+          <span className="shrink-0 truncate font-medium">
+            {job.title === hub && !job.missionType ? "Bounty" : missionOf(job)}
+          </span>
           {/* The node and the bonus objective come from the browse.wf rotation, so both can be absent. */}
           <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-            {[job.node, job.challenge, poolText(job)].filter(Boolean).join(", ")}
+            {[job.node, job.challenge, poolText(job)].filter((part) => part && part !== hub).join(", ")}
           </span>
           {job.standing > 0 ? (
             <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
@@ -152,6 +157,26 @@ const SHORT: Record<string, string> = {
   "The Hex": "Hex",
   "Fornax Alliance": "Fornax",
 };
+
+// Fornax hubs by what they are in game, the docks, the junkyard and the casino.
+const HUB_ICON: Record<string, LucideIcon> = {
+  "Manifold 90-BF": Anchor,
+  "Elder Rustgarden": Wrench,
+  "Lastbloom Lounge": Dices,
+};
+
+// A board that spans hubs names each hub in its job titles, so a run of one title is one hub.
+export function hubGroups(jobs: BountyJob[]): { hub?: string; jobs: { job: BountyJob; index: number }[] }[] {
+  const titles = new Set(jobs.map((job) => job.title));
+  if (titles.size < 2 || titles.has(undefined)) return [{ jobs: jobs.map((job, index) => ({ job, index })) }];
+  const groups: { hub?: string; jobs: { job: BountyJob; index: number }[] }[] = [];
+  jobs.forEach((job, index) => {
+    const last = groups[groups.length - 1];
+    if (last && last.hub === job.title) last.jobs.push({ job, index });
+    else groups.push({ hub: job.title, jobs: [{ job, index }] });
+  });
+  return groups;
+}
 
 export function BountiesPanel({ bounties }: { bounties: Bounty[] }) {
   const now = useNow();
@@ -195,20 +220,36 @@ export function BountiesPanel({ bounties }: { bounties: Bounty[] }) {
             <span className="truncate font-medium">{board.syndicate}</span>
             <span className="truncate text-xs text-muted-foreground">{board.node}</span>
           </div>
-          <ul className="divide-y divide-border">
-            {board.jobs.map((job, index) => {
-              const key = `${board.syndicate}-${index}`;
+          <div className="space-y-3">
+            {hubGroups(board.jobs).map((group) => {
+              const Icon = (group.hub && HUB_ICON[group.hub]) || MapPin;
               return (
-                <Job
-                  key={key}
-                  job={job}
-                  rotation={board.rotation}
-                  open={row === key}
-                  onOpenChange={(next) => setRow(next ? key : null)}
-                />
+                <section key={group.hub ?? "board"} aria-label={group.hub}>
+                  {group.hub ? (
+                    <h3 className="flex items-center gap-2 border-b border-border pb-1.5 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      {group.hub}
+                    </h3>
+                  ) : null}
+                  <ul className="divide-y divide-border">
+                    {group.jobs.map(({ job, index }) => {
+                      const key = `${board.syndicate}-${index}`;
+                      return (
+                        <Job
+                          key={key}
+                          job={job}
+                          hub={group.hub}
+                          rotation={board.rotation}
+                          open={row === key}
+                          onOpenChange={(next) => setRow(next ? key : null)}
+                        />
+                      );
+                    })}
+                  </ul>
+                </section>
               );
             })}
-          </ul>
+          </div>
         </>
       )}
     </Panel>
