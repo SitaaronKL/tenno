@@ -7,6 +7,7 @@ import { Segmented } from "@/components/segmented";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useHidden } from "@/components/hidden";
 import { boardKey } from "@/lib/contracts/preferences";
+import { BOARD_SHORT } from "@/lib/board-names";
 
 import type { Bounty, BountyJob, RewardChances, WorldState } from "@/lib/contracts/worldstate";
 import { WorkflowIcon } from "@/components/icons/workflow";
@@ -145,18 +146,6 @@ function Job({
   );
 }
 
-// Short names keep eight boards on one toggle row.
-const SHORT: Record<string, string> = {
-  Ostron: "Cetus",
-  Ostrons: "Cetus",
-  "Solaris United": "Fortuna",
-  Entrati: "Deimos",
-  "The Holdfasts": "Zariman",
-  Cavia: "Cavia",
-  "Vox Solaris": "Vox",
-  "The Hex": "Hex",
-  "Fornax Alliance": "Fornax",
-};
 
 // Fornax hubs by what they are in game, the docks, the junkyard and the casino.
 const HUB_ICON: Record<string, LucideIcon> = {
@@ -196,7 +185,7 @@ export function BountiesPanel({ bounties }: { bounties: Bounty[] }) {
   const [pick, setPick] = useState<string | null>(null);
   // One row at a time, so a long reward table never buries the board below it.
   const [row, setRow] = useState<string | null>(null);
-  const options = open.map((b) => ({ value: b.syndicate, label: SHORT[b.syndicate] ?? b.syndicate }));
+  const options = open.map((b) => ({ value: b.syndicate, label: BOARD_SHORT[b.syndicate] ?? b.syndicate }));
   const board = open.find((b) => b.syndicate === pick) ?? open[0];
 
   return (

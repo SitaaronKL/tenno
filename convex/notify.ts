@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { bountyRows } from "./matcher";
 import { teshinOffering } from "../lib/teshin";
+import { BOARD_SHORT } from "../lib/board-names";
 
 // The email templates the notifier can name, mirrors vReact in convex/email.ts.
 type EmailBody =
@@ -77,10 +78,13 @@ function summarize(event: Doc<"worldEvents"> | null, rule: Doc<"rules"> | null):
               : "";
           // The bonus objective is the catch, so it rides along when the board prints one.
           const bonus = text(j.challenge) ? ` (${text(j.challenge)})` : "";
-          return `${text(j.missionType) || "Bounty"}${band}${bonus}`;
+          // Fornax spans three hubs, so its rows say which one.
+          const hub = p.syndicate === "Fornax Alliance" && text(j.title) ? `, ${text(j.title)}` : "";
+          return `${text(j.missionType) || "Bounty"}${band}${bonus}${hub}`;
         })
-        .join(", ");
-      return `${rows || "New bounties"} on ${text(p.syndicate) || "the board"}`;
+        .join("; ");
+      const board = text(p.syndicate);
+      return `${BOARD_SHORT[board] ?? (board || "Bounties")}: ${rows || "new board"}`;
     }
     case "reset":
       return p.period === "weekly" ? "New week, weeklies are fresh" : "New day, dailies are fresh";
@@ -110,8 +114,10 @@ function summarize(event: Doc<"worldEvents"> | null, rule: Doc<"rules"> | null):
       }
       return lines.join("\n") || "New week is up";
     }
-    case "fissure":
-      return `${text(p.tier)} ${text(p.missionType)}${p.steelPath ? " (Steel Path)" : ""}${at}`.trim();
+    case "fissure": {
+      const mission = `${p.steelPath ? "SP " : ""}${text(p.tier)} ${text(p.missionType)}`.trim();
+      return node ? `${mission} · ${place(node, text(p.missionType))}` : mission;
+    }
     case "alert":
       return `Alert: ${text(p.missionType)}${at}`;
     case "invasion":
@@ -135,21 +141,31 @@ function summarize(event: Doc<"worldEvents"> | null, rule: Doc<"rules"> | null):
   }
 }
 
-// One line per match, used by both the instant message and the digest.
+// "Void Cascade (Fornax)" for a Void Cascade mission says the mode twice, the planet is enough.
+export function place(node: string, missionType: string): string {
+  const match = /^(.*) \((.*)\)$/.exec(node);
+  return match && missionType && match[1] === missionType ? match[2] : node;
+}
+
+// One line per match, used by both the instant message and the digest. The rule's name repeats
+// what matched, so the line is only the match.
 function describe(rule: Doc<"rules"> | null, event: Doc<"worldEvents"> | null): string {
-  return `${rule?.name ?? "Rule"}: ${summarize(event, rule)}`;
+  return summarize(event, rule);
 }
 
 // The user reads times in their own clock, not in UTC.
-function expiryText(event: Doc<"worldEvents"> | null, timezone: string): string | undefined {
+// Most matches end the same day, so the date only shows when it differs.
+export function expiryText(event: { expiresAt?: number } | null, timezone: string, now = Date.now()): string | undefined {
   if (!event?.expiresAt) return undefined;
   try {
+    const day = (at: number) =>
+      new Intl.DateTimeFormat("en-US", { timeZone: timezone, dateStyle: "short" }).format(new Date(at));
+    const sameDay = day(event.expiresAt) === day(now);
     return new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
       hour: "numeric",
       minute: "2-digit",
-      month: "short",
-      day: "numeric",
+      ...(sameDay ? {} : { month: "short", day: "numeric" }),
     }).format(new Date(event.expiresAt));
   } catch {
     return new Date(event.expiresAt).toISOString();

@@ -4,6 +4,7 @@ import rateLimiter from "@convex-dev/rate-limiter/test";
 import schema from "./schema";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { expiryText, place } from "./notify";
 
 // The provider boundaries are mocked, the payloads they are handed are what these tests assert.
 const sent = vi.hoisted(() => ({
@@ -235,7 +236,7 @@ describe("what a bounty text says", () => {
     expect(sent.texts).toHaveLength(1);
     const body = sent.texts[0].text;
     // The bonus objective rides along, so the reader knows the catch before loading in.
-    expect(body).toContain("Extermination 115-120 (Exterminate without abilities) on The Hex");
+    expect(body).toContain("Hex: Extermination 115-120 (Exterminate without abilities)");
     expect(body).not.toMatch(/: bounty/);
   });
 });
@@ -732,5 +733,18 @@ describe("what an email status means", () => {
     expect(rows[0].error).toBe("email not configured");
     // One try, not three: no key is not a blip.
     expect(rows[0].attempts).toBe(1);
+  });
+});
+
+describe("short alert copy", () => {
+  test("a node named after its mode keeps only the planet", () => {
+    expect(place("Void Cascade (Fornax)", "Void Cascade")).toBe("Fornax");
+    expect(place("Tuvul Commons (Zariman)", "Void Cascade")).toBe("Tuvul Commons (Zariman)");
+  });
+
+  test("the expiry drops the date when it ends today", () => {
+    const now = Date.UTC(2026, 11, 18, 20, 0);
+    expect(expiryText({ expiresAt: now + 3_600_000 }, "UTC", now)).toBe("9:00 PM");
+    expect(expiryText({ expiresAt: now + 6 * 3_600_000 }, "UTC", now)).toBe("Dec 19, 2:00 AM");
   });
 });
