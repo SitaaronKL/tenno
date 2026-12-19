@@ -13,3 +13,12 @@ Lastbloom Lounge:
 | T2 | Mayhem | Kill 6 Drowners with Jackpot weapons |
 | T3 | Assassination | Defeat the Twins in 7 minutes |
 | T4 | Void Cascade | Purge 8 Exolizers with Threat below Severe |
+
+Manifold 90-BF (T1 and T2 as the user read them, "the same" as Lastbloom's):
+
+| Tier | Mode | Objective |
+|---|---|---|
+| T1 | Racket | Spin 1 Three-Eyed Jester |
+| T2 | Survival | Kill 6 Drowners with Jackpot weapons |
+| T3 | Mayhem | Destroy 15 high-value objects |
+| T4 | Spy | Vault failure on passcode errors, one vault failure permitted |
