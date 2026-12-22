@@ -33,8 +33,8 @@ function Harness() {
   );
 }
 
-// Teshin, two Circuit pools, four single weekly missions, five Netracells and her wares.
-const TOTAL = 3 + 4 + 5 + PALLADINO_WARES.length;
+// Teshin, two Circuit pools, four single weekly missions, five Netracells, three Cryobells and her wares.
+const TOTAL = 3 + 4 + 5 + 3 + PALLADINO_WARES.length;
 
 describe("weekly box", () => {
   it("names Teshin's offering, both Circuit rows and the Iron Wake trade", () => {
@@ -94,6 +94,19 @@ describe("the Netracells row", () => {
 
     expect(screen.getByRole("checkbox", { name: "Netracells, run 1 of 5" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Netracells, run 2 of 5" })).not.toBeChecked();
+  });
+});
+
+describe("the Icebind row", () => {
+  it("keeps a box for each of the three Cryobells", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(screen.getByText("0 of 3 done")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "The Icebind, run 2 of 3" }));
+
+    expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
+    expect(screen.getByText(`1 / ${TOTAL}`)).toBeInTheDocument();
   });
 });
 

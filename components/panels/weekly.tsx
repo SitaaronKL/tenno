@@ -18,6 +18,8 @@ const CLASS = "md:col-span-2 lg:col-span-3";
 
 // Five Netracells a week, the vault opens that many times.
 const NETRACELL_RUNS = [1, 2, 3, 4, 5];
+// Three Cryobells form on Yuvan Peak each week. Unrung ones stack to six, the tick tracks this week.
+const CRYOBELL_RUNS = [1, 2, 3];
 
 function Lines({ label, value }: { label: string; value: string }) {
   return (
@@ -50,15 +52,15 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-// Netracells is five runs a week, not one chore, so the row keeps a box per run and counts them.
+// Netracells and the Icebind are several runs a week, not one chore, so the row keeps a box per run.
 // CheckoffRow carries a single tick, so the boxes are laid out here rather than in the shared file.
-function Netracells({ reset, keys }: { reset: number; keys: string[] }) {
+function Runs({ name, reset, keys }: { name: string; reset: number; keys: string[] }) {
   const { done } = useCheckoffs();
   const left = remaining(keys, done);
   return (
     <li className={cn("flex items-center gap-2 py-2", left === 0 && doneRow)}>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs text-muted-foreground">Netracells</p>
+        <p className="truncate text-xs text-muted-foreground">{name}</p>
         <p className="truncate">{keys.length - left} of {keys.length} done</p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -67,7 +69,7 @@ function Netracells({ reset, keys }: { reset: number; keys: string[] }) {
             key={key}
             id={key}
             expiresAt={reset}
-            label={`Netracells, run ${i + 1} of ${keys.length}`}
+            label={`${name}, run ${i + 1} of ${keys.length}`}
           />
         ))}
       </div>
@@ -113,7 +115,7 @@ function IronWake({ reset, keys }: { reset: number; keys: string[] }) {
 }
 
 // Every weekly chore in one box: Teshin's offer, both Circuit pools, the weekly missions,
-// the five Netracells and Palladino's wares. Nothing upstream tracks any of it, the tick is the record.
+// the five Netracells, three Cryobells and Palladino's wares. Nothing upstream tracks any of it, the tick is the record.
 export function WeeklyPanel({
   circuit,
 }: {
@@ -140,8 +142,9 @@ export function WeeklyPanel({
   ];
   const keys = rows.map((row) => weeklyKey(row.task, reset));
   const netracellKeys = NETRACELL_RUNS.map((run) => weeklyKey(`netracell:${run}`, reset));
+  const cryobellKeys = CRYOBELL_RUNS.map((run) => weeklyKey(`icebind:${run}`, reset));
   const wareKeys = PALLADINO_WARES.map((ware) => weeklyKey(`ironwake:${ware.key}`, reset));
-  const all = [...keys, ...netracellKeys, ...wareKeys];
+  const all = [...keys, ...netracellKeys, ...cryobellKeys, ...wareKeys];
 
   return (
     <Panel
@@ -162,7 +165,8 @@ export function WeeklyPanel({
             <Lines label={row.label} value={row.value} />
           </CheckoffRow>
         ))}
-        <Netracells reset={reset} keys={netracellKeys} />
+        <Runs name="Netracells" reset={reset} keys={netracellKeys} />
+        <Runs name="The Icebind" reset={reset} keys={cryobellKeys} />
         <IronWake reset={reset} keys={wareKeys} />
       </ul>
     </Panel>
