@@ -19,6 +19,7 @@ export const HIDDEN_GROUPS: HiddenGroup[] = [
       // The extras slice draws these two, the switches are here so its boxes arrive hideable.
       { key: "box.incursions", label: "Incursions" },
       { key: "box.weekly", label: "Weekly" },
+      { key: "box.coda", label: "Coda weapons" },
     ],
   },
   {

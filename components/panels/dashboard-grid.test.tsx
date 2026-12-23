@@ -1,5 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The Coda box reads its own query, these tests only care about world state.
+vi.mock("convex/react", () => ({ useQuery: () => undefined }));
 import type { WorldState } from "@/lib/contracts/worldstate";
 import { HiddenSet } from "@/components/hidden";
 import { Panels } from "./dashboard-grid";

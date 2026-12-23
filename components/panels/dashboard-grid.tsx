@@ -15,6 +15,7 @@ import { EventsPanel } from "./events";
 import { BountiesPanel, bountiesOf } from "./bounties";
 import { IncursionsPanel } from "./incursions";
 import { WeeklyPanel } from "./weekly";
+import { CodaPanel, useCodaOffers } from "./coda";
 import { CheckoffsProvider } from "./checkoffs-store";
 
 // Bento: six columns on desktop, and each card claims the width its content needs.
@@ -78,6 +79,11 @@ export function DashboardGrid() {
   );
 }
 
+// Its own query, so a new roll never pushes the whole world state again.
+function LiveCoda() {
+  return <CodaPanel reports={useCodaOffers()} />;
+}
+
 export function Panels({ state }: { state: WorldState }) {
   // A box the user turned off never renders, so it costs nothing to keep it in the grid.
   const hidden = useHidden();
@@ -106,6 +112,7 @@ export function Panels({ state }: { state: WorldState }) {
             <MissionSetPanel sortie={state.sortie} archonHunt={state.archonHunt} />
           ) : null}
           {shown("box.weekly") ? <WeeklyPanel circuit={state.circuit} /> : null}
+          {shown("box.coda") ? <LiveCoda /> : null}
           {shown("box.nightwave") ? <NightwavePanel nightwave={state.nightwave} /> : null}
         </div>
         <div className="flex flex-col gap-4">

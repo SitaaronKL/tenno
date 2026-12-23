@@ -500,4 +500,12 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_user", ["userId"]),
   // end v2-resources block
+
+  // Eleanor's Coda rolls, one row per 4 day batch, as players reported them.
+  codaOffers: defineTable({
+    cycleStart: v.number(),
+    batch: v.string(),
+    offers: v.array(v.object({ weapon: v.string(), damage: v.string(), percent: v.number() })),
+    reportedAt: v.number(),
+  }).index("by_cycle", ["cycleStart"]),
 });
