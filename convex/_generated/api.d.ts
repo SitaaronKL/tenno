@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as acrithis from "../acrithis.js";
 import type * as agent_buildDrafter from "../agent/buildDrafter.js";
 import type * as agent_chat from "../agent/chat.js";
 import type * as agent_index from "../agent/index.js";
@@ -69,6 +70,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  acrithis: typeof acrithis;
   "agent/buildDrafter": typeof agent_buildDrafter;
   "agent/chat": typeof agent_chat;
   "agent/index": typeof agent_index;

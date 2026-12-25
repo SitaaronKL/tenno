@@ -508,4 +508,10 @@ export default defineSchema({
     offers: v.array(v.object({ weapon: v.string(), damage: v.string(), percent: v.number() })),
     reportedAt: v.number(),
   }).index("by_cycle", ["cycleStart"]),
+
+  // Acrithis's five weekly offers by their wiki names, one row, this week's.
+  acrithisOffers: defineTable({
+    week: v.number(),
+    wares: v.array(v.string()),
+  }).index("by_week", ["week"]),
 });

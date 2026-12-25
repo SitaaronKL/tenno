@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { CheckIcon } from "@/components/icons/check";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ACRITHIS_HUSK_KUVA, ACRITHIS_POOL, acrithisWeek } from "@/lib/acrithis";
 import type { Circuit } from "@/lib/contracts/worldstate";
 import { PALLADINO_WARES, wareLabel } from "@/lib/palladino";
 import { teshinOffering } from "@/lib/teshin";
@@ -77,32 +78,29 @@ function Runs({ name, reset, keys }: { name: string; reset: number; keys: string
   );
 }
 
-// Palladino sells a dozen things for slivers, one of each per week, so the row holds a list rather
-// than one tick. The wares come from the wiki, see lib/palladino.json.
-function IronWake({ reset, keys }: { reset: number; keys: string[] }) {
+type Ware = { id: string; item: string; cost: string; label: string };
+
+// A vendor sells several things a week, one tick each, so the row holds a list that opens.
+function Vendor({ name, summary, wares, reset }: { name: string; summary: string; wares: Ware[]; reset: number }) {
   const [open, setOpen] = useState(false);
-  const { done } = useCheckoffs();
-  const left = remaining(keys, done);
   return (
     <li>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="flex w-full items-center gap-2 py-2 text-left transition-colors duration-150 ease-out hover:text-foreground">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-muted-foreground">Palladino&apos;s Iron Wake</p>
-            <p className="truncate">
-              {left} of {keys.length} wares left, for Riven Slivers
-            </p>
+            <p className="truncate text-xs text-muted-foreground">{name}</p>
+            <p className="truncate">{summary}</p>
           </div>
           <Chevron open={open} />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ul className="divide-y divide-border border-t border-border pl-3">
-            {PALLADINO_WARES.map((ware, i) => (
-              <CheckoffRow key={ware.key} id={keys[i]} expiresAt={reset} label={wareLabel(ware)}>
+            {wares.map((ware) => (
+              <CheckoffRow key={ware.id} id={ware.id} expiresAt={reset} label={ware.label}>
                 <div className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm">{ware.item}</span>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                    {ware.slivers} slivers
+                    {ware.cost}
                   </span>
                 </div>
               </CheckoffRow>
@@ -115,11 +113,13 @@ function IronWake({ reset, keys }: { reset: number; keys: string[] }) {
 }
 
 // Every weekly chore in one box: Teshin's offer, both Circuit pools, the weekly missions,
-// the five Netracells, three Cryobells and Palladino's wares. Nothing upstream tracks any of it, the tick is the record.
+// the five Netracells, three Cryobells, Palladino's wares and Acrithis's. Nothing upstream tracks any of it, the tick is the record.
 export function WeeklyPanel({
   circuit,
+  acrithis,
 }: {
   circuit?: Circuit | null;
+  acrithis?: { week: number; wares: string[] } | null;
 }) {
   const now = useNow();
   const { done } = useCheckoffs();
@@ -143,8 +143,22 @@ export function WeeklyPanel({
   const keys = rows.map((row) => weeklyKey(row.task, reset));
   const netracellKeys = NETRACELL_RUNS.map((run) => weeklyKey(`netracell:${run}`, reset));
   const cryobellKeys = CRYOBELL_RUNS.map((run) => weeklyKey(`icebind:${run}`, reset));
-  const wareKeys = PALLADINO_WARES.map((ware) => weeklyKey(`ironwake:${ware.key}`, reset));
-  const all = [...keys, ...netracellKeys, ...cryobellKeys, ...wareKeys];
+  const palladino = PALLADINO_WARES.map((ware) => ({
+    id: weeklyKey(`ironwake:${ware.key}`, reset),
+    item: ware.item,
+    cost: `${ware.slivers} slivers`,
+    label: wareLabel(ware),
+  }));
+  // Her five offers are player reports, so last week's never stand in for this week's.
+  const offers = acrithis?.week === acrithisWeek(now) ? acrithis.wares.flatMap((name) => ACRITHIS_POOL[name] ?? []) : [];
+  const duviri = [...offers, ACRITHIS_HUSK_KUVA].map((ware) => ({
+    id: weeklyKey(`acrithis:${ware.key}`, reset),
+    item: ware.item,
+    cost: ware.cost,
+    label: `${ware.item} from Acrithis, ${ware.cost}`,
+  }));
+  const left = (wares: Ware[]) => `${remaining(wares.map((ware) => ware.id), done)} of ${wares.length} wares left`;
+  const all = [...keys, ...netracellKeys, ...cryobellKeys, ...[...palladino, ...duviri].map((ware) => ware.id)];
 
   return (
     <Panel
@@ -167,7 +181,24 @@ export function WeeklyPanel({
         ))}
         <Runs name="Netracells" reset={reset} keys={netracellKeys} />
         <Runs name="The Icebind" reset={reset} keys={cryobellKeys} />
-        <IronWake reset={reset} keys={wareKeys} />
+        <Vendor
+          name="Palladino's Iron Wake"
+          summary={`${left(palladino)}, for Riven Slivers`}
+          wares={palladino}
+          reset={reset}
+        />
+        <Vendor
+          name="Acrithis in the Dormizone"
+          summary={
+            offers.length > 0
+              ? `${left(duviri)}, for Pathos Clamps`
+              : acrithis === undefined
+                ? "Loading this week's offers"
+                : "This week's five offers not reported yet"
+          }
+          wares={duviri}
+          reset={reset}
+        />
       </ul>
     </Panel>
   );

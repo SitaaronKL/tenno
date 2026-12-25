@@ -9,6 +9,9 @@ crons.interval("ingest", { minutes: 5 }, internal.ingest.pull.pull, { platform: 
 // Coda rolls are reported by hand after each 4 day swap, half an hour picks them up soon enough.
 crons.interval("coda offers", { minutes: 30 }, internal.coda.refresh, {});
 
+// Acrithis restocks on Monday and wiki players post it within hours, hourly also picks up fixes.
+crons.interval("acrithis offers", { hours: 1 }, internal.acrithis.refresh, {});
+
 // Digest mode rules batch into one message per user per hour.
 crons.hourly("digest", { minuteUTC: 0 }, internal.notify.digest, {});
 

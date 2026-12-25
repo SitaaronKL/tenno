@@ -1,5 +1,8 @@
 "use client";
 
+import { useQuery } from "convex/react";
+
+import { api } from "@/convex/_generated/api";
 import type { WorldState } from "@/lib/contracts/worldstate";
 import { useHidden } from "@/components/hidden";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,6 +87,10 @@ function LiveCoda() {
   return <CodaPanel reports={useCodaOffers()} />;
 }
 
+function LiveWeekly({ circuit }: { circuit: WorldState["circuit"] }) {
+  return <WeeklyPanel circuit={circuit} acrithis={useQuery(api.acrithis.latest, {})} />;
+}
+
 export function Panels({ state }: { state: WorldState }) {
   // A box the user turned off never renders, so it costs nothing to keep it in the grid.
   const hidden = useHidden();
@@ -111,7 +118,7 @@ export function Panels({ state }: { state: WorldState }) {
           {shown("box.missions") ? (
             <MissionSetPanel sortie={state.sortie} archonHunt={state.archonHunt} />
           ) : null}
-          {shown("box.weekly") ? <WeeklyPanel circuit={state.circuit} /> : null}
+          {shown("box.weekly") ? <LiveWeekly circuit={state.circuit} /> : null}
           {shown("box.coda") ? <LiveCoda /> : null}
           {shown("box.nightwave") ? <NightwavePanel nightwave={state.nightwave} /> : null}
         </div>

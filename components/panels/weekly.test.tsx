@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
+import { acrithisWeek } from "@/lib/acrithis";
 import type { Circuit } from "@/lib/contracts/worldstate";
 import { PALLADINO_WARES } from "@/lib/palladino";
 import { Checkoffs } from "./checkoffs";
@@ -14,7 +15,12 @@ const circuit: Circuit = {
   expiresAt: Date.now() + 86_400_000,
 };
 
-function Harness() {
+const acrithis = {
+  week: acrithisWeek(Date.now()),
+  wares: ["Orokin Catalyst", "10,000 Kuva", "Pistol Riven Mod", "Shotgun Riven Mod", "Rifle Riven Mod"],
+};
+
+function Harness({ stock = acrithis }: { stock?: typeof acrithis | null }) {
   const [done, setDone] = useState<ReadonlySet<string>>(new Set<string>());
   return (
     <Checkoffs
@@ -28,13 +34,14 @@ function Harness() {
         })
       }
     >
-      <WeeklyPanel circuit={circuit} />
+      <WeeklyPanel circuit={circuit} acrithis={stock} />
     </Checkoffs>
   );
 }
 
-// Teshin, two Circuit pools, four single weekly missions, five Netracells, three Cryobells and her wares.
-const TOTAL = 3 + 4 + 5 + 3 + PALLADINO_WARES.length;
+// Teshin, two Circuit pools, four single weekly missions, five Netracells, three Cryobells, Palladino's
+// wares, then Acrithis's five offers and her husk Kuva.
+const TOTAL = 3 + 4 + 5 + 3 + PALLADINO_WARES.length + 6;
 
 describe("weekly box", () => {
   it("names Teshin's offering, both Circuit rows and the Iron Wake trade", () => {
@@ -134,5 +141,30 @@ describe("Palladino's Iron Wake row", () => {
     expect(screen.getByText(`1 / ${TOTAL}`)).toBeInTheDocument();
     expect(screen.getByText("6,000 Endo").closest("li")).toHaveClass("line-through");
     expect(screen.getByText("150,000 Credits").closest("li")).not.toHaveClass("line-through");
+  });
+});
+
+describe("the Acrithis row", () => {
+  it("opens to this week's offers with a tick and a price each", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(screen.getByText("6 of 6 wares left, for Pathos Clamps")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Acrithis in the Dormizone/ }));
+
+    expect(screen.getByText("Orokin Catalyst Blueprint")).toBeInTheDocument();
+    expect(screen.getByText("20 clamps")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "10,000 Kuva from Acrithis, 10 clamps" }));
+    expect(screen.getByText("5 of 6 wares left, for Pathos Clamps")).toBeInTheDocument();
+    expect(screen.getByText(`1 / ${TOTAL}`)).toBeInTheDocument();
+  });
+
+  it("never shows last week's stock as this week's", async () => {
+    const user = userEvent.setup();
+    render(<Harness stock={{ ...acrithis, week: acrithis.week - 604_800_000 }} />);
+    expect(screen.getByText("This week's five offers not reported yet")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Acrithis in the Dormizone/ }));
+
+    expect(screen.queryByText("Orokin Catalyst Blueprint")).not.toBeInTheDocument();
+    expect(screen.getByText("3 x 14,000 Kuva")).toBeInTheDocument();
   });
 });
