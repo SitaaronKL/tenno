@@ -29,8 +29,6 @@ export const CODA_WEAPONS: Record<CodaBatch, { weapon: string; slot: CodaSlot }[
   ],
 };
 
-export const CODA_TOTAL = CODA_WEAPONS.A.length + CODA_WEAPONS.B.length;
-
 // Owning a weapon has no reset, so its tick sits in the completions table with an end that never comes.
 export const CODA_OWNED_UNTIL = Date.UTC(9999, 0, 1);
 export const codaKey = (weapon: string) => `coda:${weapon}`;
