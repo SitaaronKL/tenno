@@ -23,13 +23,20 @@ export function parseTracker(body: unknown, batch: CodaBatch): CodaOffer[] {
   return offers;
 }
 
-// Right after a swap the tracker still holds this batch's rolls from 8 days ago.
-// A full match with that cycle is the old roll, not a new one.
-export function isCarryOver(offers: CodaOffer[], previous: CodaOffer[] | undefined): boolean {
-  if (!previous || previous.length !== offers.length) return false;
-  return offers.every((offer, i) => {
-    const old = previous[i];
-    return old.weapon === offer.weapon && old.damage === offer.damage && old.percent === offer.percent;
+// Right after a swap the tracker still holds this batch's rolls from 8 days ago, and it moves
+// one weapon at a time. A roll identical to last cycle's is the old one, so it never counts,
+// and a weapon the tracker has nothing new on keeps what we already stored.
+export function freshOffers(
+  batch: CodaBatch,
+  incoming: CodaOffer[],
+  stored: CodaOffer[] = [],
+  previous: CodaOffer[] = [],
+): CodaOffer[] {
+  return CODA_WEAPONS[batch].flatMap(({ weapon }) => {
+    const old = previous.find((offer) => offer.weapon === weapon);
+    const isNew = (offer: CodaOffer) =>
+      offer.weapon === weapon && (offer.damage !== old?.damage || offer.percent !== old.percent);
+    return incoming.find(isNew) ?? stored.find(isNew) ?? [];
   });
 }
 
@@ -69,22 +76,22 @@ export const record = internalMutation({
       .query("codaOffers")
       .withIndex("by_cycle", (q) => q.eq("cycleStart", args.cycleStart - 2 * CODA_BATCH_MS))
       .unique();
-    if (isCarryOver(args.offers, previous?.offers)) return null;
-
     const row = await ctx.db
       .query("codaOffers")
       .withIndex("by_cycle", (q) => q.eq("cycleStart", args.cycleStart))
       .unique();
+    const offers = freshOffers(args.batch, args.offers, row?.offers, previous?.offers);
     if (!row) {
+      if (offers.length === 0) return null;
       await ctx.db.insert("codaOffers", {
         cycleStart: args.cycleStart,
         batch: args.batch,
-        offers: args.offers,
+        offers,
         reportedAt: args.now,
       });
-    } else if (JSON.stringify(row.offers) !== JSON.stringify(args.offers)) {
+    } else if (JSON.stringify(row.offers) !== JSON.stringify(offers)) {
       // Players correct a misread now and then, the latest report wins.
-      await ctx.db.patch(row._id, { offers: args.offers, reportedAt: args.now });
+      await ctx.db.patch(row._id, { offers, reportedAt: args.now });
     }
 
     // Three cycles is enough to spot a carry over, older ones are history nobody reads.

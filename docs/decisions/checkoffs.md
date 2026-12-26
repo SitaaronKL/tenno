@@ -25,5 +25,8 @@ and a click does nothing.
 run, never `dev` or `deploy`, but the current CLI bundles and uploads as part of generating bindings.
 Flagging it since the deployment was not meant to be touched.
 
+**Coda weapons you own.** Same table and same boxes, keyed `coda:<weapon>`. Owning one has no reset, so
+the row expires in the year 9999 and retention never reaches it. The box means "I have it", in any bonus.
+
 **No new packages.** The Checkbox is a shadcn component written by hand against `@base-ui/react/checkbox`,
 which was already installed.
