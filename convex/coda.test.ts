@@ -1,7 +1,8 @@
+import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 
-import { CODA_BATCH_MS } from "../lib/coda";
+import { CODA_BATCH_MS, CODA_OWNED_UNTIL } from "../lib/coda";
 import { api, internal } from "./_generated/api";
 import { freshOffers, parseTracker } from "./coda";
 import schema from "./schema";
@@ -74,5 +75,98 @@ describe("record", () => {
     await record(start, seen);
     await record(start, old);
     expect((await t.query(api.coda.recent, {}))[0]).toMatchObject({ cycleStart: start, offers: seen });
+  });
+});
+
+describe("your own bonuses", () => {
+  it("saves one on the tick, ticks a weapon that was not, and dies with the tick", async () => {
+    const t = convexTest(schema, modules);
+    const userId = await t.run((ctx) => ctx.db.insert("users", { email: "tenno@example.com" }));
+    const as = t.withIdentity({ subject: userId });
+    const weapon = "Coda Mire";
+
+    await as.mutation(api.coda.setPercent, { weapon, percent: 40.04 });
+    expect(await as.query(api.completions.list, {})).toEqual(["coda:Coda Mire"]);
+    expect(await as.query(api.coda.myPercents, {})).toEqual([{ weapon, percent: 40 }]);
+
+    await as.mutation(api.coda.setPercent, { weapon, percent: null });
+    expect(await as.query(api.completions.list, {})).toEqual(["coda:Coda Mire"]);
+    expect(await as.query(api.coda.myPercents, {})).toEqual([]);
+
+    await as.mutation(api.coda.setPercent, { weapon, percent: 40 });
+    await as.mutation(api.completions.toggle, { key: "coda:Coda Mire", expiresAt: CODA_OWNED_UNTIL });
+    expect(await as.query(api.coda.myPercents, {})).toEqual([]);
+  });
+
+  it("refuses a guest, a bonus out of range and a weapon that is not a Coda", async () => {
+    const t = convexTest(schema, modules);
+    const [guest, user] = await t.run(async (ctx) => [
+      await ctx.db.insert("users", { isAnonymous: true }),
+      await ctx.db.insert("users", { email: "tenno@example.com" }),
+    ]);
+    const as = t.withIdentity({ subject: user });
+    await expect(
+      t.withIdentity({ subject: guest }).mutation(api.coda.setPercent, { weapon: "Coda Mire", percent: 40 }),
+    ).rejects.toThrow(/Sign in/);
+    await expect(as.mutation(api.coda.setPercent, { weapon: "Coda Mire", percent: 61 })).rejects.toThrow(/between/);
+    await expect(as.mutation(api.coda.setPercent, { weapon: "Coda Mire", percent: NaN })).rejects.toThrow();
+    await expect(as.mutation(api.coda.setPercent, { weapon: "Boar", percent: 40 })).rejects.toThrow(/not a Coda/);
+  });
+});
+
+describe("the Coda alert", () => {
+  const start = Date.UTC(2026, 11, 26);
+
+  async function setup(percent: number) {
+    const t = convexTest(schema, modules);
+    rateLimiter.register(t);
+    await t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", { email: "tenno@example.com" });
+      await ctx.db.insert("rules", {
+        userId,
+        name: "Coda",
+        filter: { kind: "coda" },
+        // Digest, so nothing is handed to a provider here.
+        mode: "digest",
+        channels: ["email"],
+        enabled: true,
+        source: "manual",
+        createdAt: start,
+      });
+      await ctx.db.insert("completions", {
+        userId,
+        key: "coda:Coda Mire",
+        expiresAt: CODA_OWNED_UNTIL,
+        doneAt: start,
+        percent,
+      });
+    });
+    const record = async (offers: { weapon: string; damage: string; percent: number }[], now = start + 1) => {
+      await t.mutation(internal.coda.record, { cycleStart: start, batch: "A", offers, now });
+      await t.finishAllScheduledFunctions(() => {});
+      return await t.run((ctx) => ctx.db.query("notifications").collect());
+    };
+    return { t, record };
+  }
+
+  const mire = { weapon: "Coda Mire", damage: "heat", percent: 25.1 };
+  const pox = { weapon: "Coda Pox", damage: "impact", percent: 25.2 };
+
+  it("speaks once per roll, however often the tracker is read", async () => {
+    const { t, record } = await setup(53);
+    const [first, ...rest] = await record([mire]);
+    expect(rest).toEqual([]);
+    expect(first.line).toBe("Buy the Coda Mire: Heat 25.1%, fuses yours to 60%");
+    const delivery = await t.query(internal.notify.loadDelivery, { notificationId: first._id });
+    expect(delivery?.line).toBe(first.line);
+
+    expect(await record([mire], start + 2)).toHaveLength(1);
+    // A new weapon turning up later does not bring the first one along again.
+    expect(await record([mire, pox], start + 3)).toHaveLength(1);
+  });
+
+  it("stays quiet when no roll gets there, and when the batch is already gone", async () => {
+    expect(await (await setup(40)).record([mire, pox])).toEqual([]);
+    expect(await (await setup(53)).record([mire], start + CODA_BATCH_MS)).toEqual([]);
   });
 });

@@ -118,6 +118,9 @@ export function matches(filter: RuleFilter, event: MatchEvent): boolean {
     }
     case "nightwave":
       return true;
+    // Whether a roll is any good depends on what the player owns, rules.evaluate looks that up.
+    case "coda":
+      return arr(p.offers).length > 0;
     case "bounty": {
       if (!oneOf(filter.syndicates, str(p.syndicate))) return false;
       return bountyRows(filter, event.payload).length > 0;

@@ -1,7 +1,22 @@
-import { v } from "convex/values";
-import { internalAction, internalMutation, query } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { internalAction, internalMutation, mutation, query } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { CODA_BATCH_MS, CODA_WEAPONS, codaCycle, type CodaBatch, type CodaOffer } from "../lib/coda";
+import type { Id } from "./_generated/dataModel";
+import {
+  CODA_BATCH_MS,
+  CODA_OWNED_UNTIL,
+  CODA_WEAPONS,
+  MAX_BONUS,
+  MIN_BONUS,
+  codaCycle,
+  codaKey,
+  type CodaBatch,
+  type CodaOffer,
+  type CodaOwned,
+} from "../lib/coda";
+import { isGuest } from "./completions";
+import { requireUser } from "./lib/auth";
 
 // DE keeps the rolls server side, so these are player reports. WarframeTR collects them and
 // fills both batches, the wiki carries the same table by hand.
@@ -94,6 +109,23 @@ export const record = internalMutation({
       await ctx.db.patch(row._id, { offers, reportedAt: args.now });
     }
 
+    // A roll nobody had seen yet is news, and a corrected one is too. An old cycle never is.
+    const known = new Set(row?.offers.map((offer) => JSON.stringify(offer)));
+    const news = offers.filter((offer) => !known.has(JSON.stringify(offer)));
+    const end = args.cycleStart + CODA_BATCH_MS;
+    if (news.length > 0 && args.now < end) {
+      const eventId = await ctx.db.insert("worldEvents", {
+        platform: "pc",
+        kind: "coda",
+        key: `coda:${args.cycleStart}:${args.now}`,
+        startsAt: args.cycleStart,
+        expiresAt: end,
+        seenAt: args.now,
+        payload: { offers: news },
+      });
+      await ctx.scheduler.runAfter(0, internal.rules.evaluate, { eventIds: [eventId] });
+    }
+
     // Three cycles is enough to spot a carry over, older ones are history nobody reads.
     const old = await ctx.db
       .query("codaOffers")
@@ -114,5 +146,59 @@ export const recent = query({
   handler: async (ctx) => {
     const rows = await ctx.db.query("codaOffers").withIndex("by_cycle").order("desc").take(2);
     return rows.map(({ cycleStart, batch, offers, reportedAt }) => ({ cycleStart, batch, offers, reportedAt }));
+  },
+});
+
+// The ticked Coda weapons and the bonus on each. ";" is the character after ":", so this reads
+// exactly the coda: keys.
+export async function ownedBy(ctx: QueryCtx, userId: Id<"users">): Promise<CodaOwned> {
+  const rows = await ctx.db
+    .query("completions")
+    .withIndex("by_user_key", (q) => q.eq("userId", userId).gte("key", "coda:").lt("key", "coda;"))
+    .collect();
+  return new Map(rows.map((row) => [row.key.slice("coda:".length), row.percent]));
+}
+
+export const myPercents = query({
+  args: {},
+  returns: v.array(v.object({ weapon: v.string(), percent: v.number() })),
+  handler: async (ctx) => {
+    const { userId } = await requireUser(ctx);
+    const owned = await ownedBy(ctx, userId);
+    return [...owned].flatMap(([weapon, percent]) => (percent === undefined ? [] : [{ weapon, percent }]));
+  },
+});
+
+// Writing down a bonus also says you own the weapon. Null forgets the bonus and keeps the tick.
+export const setPercent = mutation({
+  args: { weapon: v.string(), percent: v.union(v.number(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { userId } = await requireUser(ctx);
+    if (await isGuest(ctx, userId)) throw new ConvexError("Sign in to save this");
+    if (![...CODA_WEAPONS.A, ...CODA_WEAPONS.B].some(({ weapon }) => weapon === args.weapon)) {
+      throw new ConvexError("That is not a Coda weapon");
+    }
+    // Written so NaN fails it too.
+    if (args.percent !== null && !(args.percent >= MIN_BONUS && args.percent <= MAX_BONUS)) {
+      throw new ConvexError(`A Coda bonus is between ${MIN_BONUS}% and ${MAX_BONUS}%`);
+    }
+    const percent = args.percent === null ? undefined : Math.round(args.percent * 10) / 10;
+    const key = codaKey(args.weapon);
+    const row = await ctx.db
+      .query("completions")
+      .withIndex("by_user_key", (q) => q.eq("userId", userId).eq("key", key))
+      .unique();
+    if (row) await ctx.db.patch(row._id, { percent });
+    else {
+      await ctx.db.insert("completions", {
+        userId,
+        key,
+        expiresAt: CODA_OWNED_UNTIL,
+        doneAt: Date.now(),
+        percent,
+      });
+    }
+    return null;
   },
 });

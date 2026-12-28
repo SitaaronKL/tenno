@@ -27,6 +27,8 @@ Flagging it since the deployment was not meant to be touched.
 
 **Coda weapons you own.** Same table and same boxes, keyed `coda:<weapon>`. Owning one has no reset, so
 the row expires in the year 9999 and retention never reaches it. The box means "I have it", in any bonus.
+The row can also hold `percent`, the bonus on the copy you own. A `coda` rule reads it: a new roll
+matches when fusing it lands on 60%, or, for a weapon you do not own, when it is one copy away from 60%.
 
 **No new packages.** The Checkbox is a shadcn component written by hand against `@base-ui/react/checkbox`,
 which was already installed.

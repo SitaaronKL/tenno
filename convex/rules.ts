@@ -5,6 +5,8 @@ import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./lib/auth";
 import { matches } from "./matcher";
+import { ownedBy } from "./coda";
+import { buyLines, worthBuying, type CodaOffer } from "../lib/coda";
 import { RuleInput, type RuleFilter } from "../lib/contracts/rule";
 import { vRuleFilter, vRuleInput } from "./lib/validators";
 
@@ -179,6 +181,14 @@ export const evaluate = internalMutation({
         // The warning window is gone, so there is nothing worth writing down.
         if (sendAt !== null && sendAt <= Date.now()) continue;
 
+        let line: string | undefined;
+        if (rule.filter.kind === "coda") {
+          const owned = await ownedBy(ctx, rule.userId);
+          const offers = worthBuying((event.payload as { offers: CodaOffer[] }).offers, owned);
+          if (offers.length === 0) continue;
+          line = buyLines(offers, owned);
+        }
+
         for (const channel of rule.channels) {
           // One unit per delivery, and an over limit match is written down so the user can see it.
           const { ok } = await rateLimiter.limit(ctx, "notifications", { key: rule.userId });
@@ -188,6 +198,7 @@ export const evaluate = internalMutation({
             eventId,
             channel,
             mode: rule.mode,
+            line,
             status: ok ? "pending" : "skipped",
             error: ok ? undefined : "rate limited",
             createdAt: Date.now(),

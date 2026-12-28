@@ -79,6 +79,7 @@ export const vRuleFilter = v.union(
     teshin: v.boolean(),
     archimedea: v.boolean(),
   }),
+  v.object({ kind: v.literal("coda") }),
 );
 
 // What rules.create takes and what the AI rule builder drafts.

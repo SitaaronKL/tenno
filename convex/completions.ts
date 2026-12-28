@@ -6,7 +6,7 @@ import { requireUser } from "./lib/auth";
 
 // A guest is a real signed in user to Convex Auth, but its account dies with the browser,
 // so a tick saved on it would quietly vanish. Check offs need an account that comes back.
-async function isGuest(ctx: QueryCtx, userId: Id<"users">): Promise<boolean> {
+export async function isGuest(ctx: QueryCtx, userId: Id<"users">): Promise<boolean> {
   const user = await ctx.db.get(userId);
   return user?.isAnonymous === true;
 }

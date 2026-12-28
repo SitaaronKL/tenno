@@ -89,6 +89,9 @@ export const WeeklyBriefFilter = z.object({
   archimedea: z.boolean(),
 });
 
+// A roll on sale that takes a weapon to 60%, judged against the bonuses the player saved.
+export const CodaFilter = z.object({ kind: z.literal("coda") });
+
 export const RuleFilter = z.discriminatedUnion("kind", [
   FissureFilter,
   InvasionFilter,
@@ -103,6 +106,7 @@ export const RuleFilter = z.discriminatedUnion("kind", [
   ArbitrationFilter,
   ResetFilter,
   WeeklyBriefFilter,
+  CodaFilter,
 ]);
 
 export const RuleInput = z.object({

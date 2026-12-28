@@ -18,7 +18,7 @@ import { EventsPanel } from "./events";
 import { BountiesPanel, bountiesOf } from "./bounties";
 import { IncursionsPanel } from "./incursions";
 import { WeeklyPanel } from "./weekly";
-import { CodaPanel, useCodaOffers } from "./coda";
+import { CodaPanel, useCodaOffers, useMyPercents } from "./coda";
 import { CheckoffsProvider } from "./checkoffs-store";
 
 // Bento: six columns on desktop, and each card claims the width its content needs.
@@ -84,7 +84,7 @@ export function DashboardGrid() {
 
 // Its own query, so a new roll never pushes the whole world state again.
 function LiveCoda() {
-  return <CodaPanel reports={useCodaOffers()} />;
+  return <CodaPanel reports={useCodaOffers()} {...useMyPercents()} />;
 }
 
 function LiveWeekly({ circuit }: { circuit: WorldState["circuit"] }) {

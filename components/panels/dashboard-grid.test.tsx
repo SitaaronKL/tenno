@@ -2,7 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 // The Coda box reads its own query, these tests only care about world state.
-vi.mock("convex/react", () => ({ useQuery: () => undefined }));
+vi.mock("convex/react", () => ({
+  useQuery: () => undefined,
+  useMutation: () => () => undefined,
+  useConvexAuth: () => ({ isAuthenticated: false, isLoading: false }),
+}));
 import type { WorldState } from "@/lib/contracts/worldstate";
 import { HiddenSet } from "@/components/hidden";
 import { Panels } from "./dashboard-grid";

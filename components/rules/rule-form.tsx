@@ -260,6 +260,7 @@ export function RuleForm({
       case "cycle":
         return { kind, world, state: cycleState, leadMinutes: lead === "" ? null : Number(lead) };
       case "nightwave":
+      case "coda":
         return { kind };
       case "bounty":
         return {
@@ -433,6 +434,8 @@ export function RuleForm({
             />
           </Chip>
         )}
+
+        {kind === "coda" && <span className="text-muted-foreground">gets a weapon to 60%</span>}
 
         {kind === "weeklyBrief" && (
           <Chip

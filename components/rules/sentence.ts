@@ -14,6 +14,7 @@ export const KIND_LABELS: Record<RuleFilter["kind"], string> = {
   arbitration: "Arbitration",
   reset: "Reset",
   weeklyBrief: "Weekly briefing",
+  coda: "Coda roll",
 };
 
 export const WORLD_LABELS: Record<string, string> = {
@@ -79,6 +80,8 @@ export function ruleSentence(filter: RuleFilter): string {
     }
     case "nightwave":
       return "New Nightwave acts";
+    case "coda":
+      return "Coda roll that gets a weapon to 60%";
     case "bounty": {
       const syndicates = some(filter.syndicates);
       const missions = some(filter.missionTypes);

@@ -354,6 +354,8 @@ export default defineSchema({
     eventId: v.id("worldEvents"),
     channel,
     mode: deliveryMode,
+    // Set when the text depends on the player and not only on the event, so it is written at match time.
+    line: v.optional(v.string()),
     attempts: v.optional(v.number()),
     nextAttemptAt: v.optional(v.number()),
     status: v.union(
@@ -382,6 +384,8 @@ export default defineSchema({
     key: v.string(),
     expiresAt: v.number(),
     doneAt: v.number(),
+    // Only on a coda:<weapon> tick, the bonus of the copy this player owns.
+    percent: v.optional(v.number()),
   })
     .index("by_user_key", ["userId", "key"])
     // Retention sweeps by expiry, so a finished rotation's rows leave without a scan.

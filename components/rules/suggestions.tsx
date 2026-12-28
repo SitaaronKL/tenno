@@ -95,6 +95,11 @@ export const SUGGESTIONS: Suggestion[] = [
     filter: { kind: "sortie", boss: null, missionTypes: null, modifiers: ["Melee Only"] },
   },
   {
+    label: "Coda roll worth buying",
+    description: "Eleanor has a roll that gets a weapon to 60%, judged by the percentages you saved",
+    filter: { kind: "coda" },
+  },
+  {
     label: "Nightwave new week",
     description: "The weekly acts rolled over, new standing to earn",
     filter: { kind: "nightwave" },

@@ -62,4 +62,62 @@ describe("the Coda panel", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "I have the Coda Hirudo" }));
     expect(onToggle).toHaveBeenCalledExactlyOnceWith("coda:Coda Hirudo", CODA_OWNED_UNTIL);
   });
+
+  it("shows all 14 behind the toggle and prices what is left", () => {
+    render(
+      <Checkoffs canSave done={new Set([codaKey("Coda Tysis"), codaKey("Coda Hema")])} onToggle={vi.fn()}>
+        <CodaPanel reports={[]} />
+      </Checkoffs>,
+    );
+    expect(screen.getByText("6 left, 60 Live Heartcells")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Show all 14" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(14);
+    expect(screen.getByText("2 / 14 owned")).toBeInTheDocument();
+    expect(screen.getByText("12 left, 120 Live Heartcells (60 on sale now)")).toBeInTheDocument();
+  });
+
+  it("saves the bonus on a weapon you own without unticking it, and says what a copy would do", () => {
+    const onToggle = vi.fn();
+    const onPercent = vi.fn();
+    render(
+      <Checkoffs
+        canSave
+        done={new Set([codaKey("Coda Tysis"), codaKey("Coda Bubonico"), codaKey("Coda Synapse")])}
+        onToggle={onToggle}
+      >
+        <CodaPanel
+          reports={[
+            {
+              cycleStart: B_START,
+              offers: [
+                { weapon: "Coda Bubonico", damage: "impact", percent: 56.4 },
+                { weapon: "Coda Tysis", damage: "magnetic", percent: 36.7 },
+                { weapon: "Coda Synapse", damage: "cold", percent: 37.1 },
+              ],
+            },
+          ]}
+          percents={new Map([["Coda Tysis", 40], ["Coda Synapse", 60]])}
+          onPercent={onPercent}
+        />
+      </Checkoffs>,
+    );
+    expect(screen.getByText("Buy it, fuses to 60%")).toBeInTheDocument();
+    expect(screen.getByText("fuses to 44.0%")).toBeInTheDocument();
+    expect(screen.getByText("maxed")).toBeInTheDocument();
+
+    const input = screen.getByRole("spinbutton", { name: "Bonus on your Coda Bubonico, percent" });
+    fireEvent.click(input);
+    fireEvent.change(input, { target: { value: "31.5" } });
+    fireEvent.blur(input);
+    expect(onPercent).toHaveBeenCalledExactlyOnceWith("Coda Bubonico", 31.5);
+
+    const tysis = screen.getByRole("spinbutton", { name: "Bonus on your Coda Tysis, percent" });
+    fireEvent.change(tysis, { target: { value: "90" } });
+    fireEvent.blur(tysis);
+    expect(tysis).toHaveValue(40);
+    fireEvent.change(tysis, { target: { value: "" } });
+    fireEvent.blur(tysis);
+    expect(onPercent).toHaveBeenLastCalledWith("Coda Tysis", null);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
 });
