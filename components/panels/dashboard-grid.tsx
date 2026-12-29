@@ -88,7 +88,13 @@ function LiveCoda() {
 }
 
 function LiveWeekly({ circuit }: { circuit: WorldState["circuit"] }) {
-  return <WeeklyPanel circuit={circuit} acrithis={useQuery(api.acrithis.latest, {})} />;
+  return (
+    <WeeklyPanel
+      circuit={circuit}
+      acrithis={useQuery(api.acrithis.latest, {})}
+      natahgasa={useQuery(api.natahgasa.latest, {})}
+    />
+  );
 }
 
 export function Panels({ state }: { state: WorldState }) {

@@ -50,6 +50,7 @@ import type * as lib_validators from "../lib/validators.js";
 import type * as mastery from "../mastery.js";
 import type * as matcher from "../matcher.js";
 import type * as mods from "../mods.js";
+import type * as natahgasa from "../natahgasa.js";
 import type * as notify from "../notify.js";
 import type * as nudge from "../nudge.js";
 import type * as photon from "../photon.js";
@@ -112,6 +113,7 @@ declare const fullApi: ApiFromModules<{
   mastery: typeof mastery;
   matcher: typeof matcher;
   mods: typeof mods;
+  natahgasa: typeof natahgasa;
   notify: typeof notify;
   nudge: typeof nudge;
   photon: typeof photon;

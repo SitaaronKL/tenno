@@ -12,6 +12,9 @@ crons.interval("coda offers", { minutes: 30 }, internal.coda.refresh, {});
 // Acrithis restocks on Monday and wiki players post it within hours, hourly also picks up fixes.
 crons.interval("acrithis offers", { hours: 1 }, internal.acrithis.refresh, {});
 
+// Natahgasa restocks at the same reset and is reported the same way.
+crons.interval("natahgasa offers", { hours: 1 }, internal.natahgasa.refresh, {});
+
 // Digest mode rules batch into one message per user per hour.
 crons.hourly("digest", { minuteUTC: 0 }, internal.notify.digest, {});
 

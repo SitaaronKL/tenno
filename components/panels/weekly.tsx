@@ -6,6 +6,8 @@ import { CheckIcon } from "@/components/icons/check";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ACRITHIS_HUSK_KUVA, ACRITHIS_POOL, acrithisWeek } from "@/lib/acrithis";
 import type { Circuit } from "@/lib/contracts/worldstate";
+import { NATAHGASA_ALWAYS, natahgasaCost, natahgasaItem } from "@/lib/natahgasa";
+import type { NatahgasaOffer } from "@/lib/natahgasa";
 import { PALLADINO_WARES, wareLabel } from "@/lib/palladino";
 import { teshinOffering } from "@/lib/teshin";
 import { cn } from "@/lib/utils";
@@ -97,8 +99,9 @@ function Vendor({ name, summary, wares, reset }: { name: string; summary: string
           <ul className="divide-y divide-border border-t border-border pl-3">
             {wares.map((ware) => (
               <CheckoffRow key={ware.id} id={ware.id} expiresAt={reset} label={ware.label}>
-                <div className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm">{ware.item}</span>
+                {/* Natahgasa charges two resources, a price that does not fit drops to its own line. */}
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="min-w-0 truncate text-sm">{ware.item}</span>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                     {ware.cost}
                   </span>
@@ -113,13 +116,15 @@ function Vendor({ name, summary, wares, reset }: { name: string; summary: string
 }
 
 // Every weekly chore in one box: Teshin's offer, both Circuit pools, the weekly missions,
-// the five Netracells, three Cryobells, Palladino's wares and Acrithis's. Nothing upstream tracks any of it, the tick is the record.
+// the five Netracells, three Cryobells, Palladino's wares, Acrithis's and Natahgasa's. Nothing upstream tracks any of it, the tick is the record.
 export function WeeklyPanel({
   circuit,
   acrithis,
+  natahgasa,
 }: {
   circuit?: Circuit | null;
   acrithis?: { week: number; wares: string[] } | null;
+  natahgasa?: { week: number; offers: NatahgasaOffer[] } | null;
 }) {
   const now = useNow();
   const { done } = useCheckoffs();
@@ -157,8 +162,19 @@ export function WeeklyPanel({
     cost: ware.cost,
     label: `${ware.item} from Acrithis, ${ware.cost}`,
   }));
+  // Her prices change weekly too, so before a report only the wares she always has are listed.
+  const tauOffers = natahgasa?.week === acrithisWeek(now) ? natahgasa.offers : null;
+  const tau = (tauOffers ?? NATAHGASA_ALWAYS.map((item) => ({ item, costs: [] }))).map(({ item, costs }) => {
+    const cost = costs.length > 0 ? natahgasaCost(costs) : "price not reported";
+    return {
+      id: weeklyKey(`natahgasa:${item.toLowerCase().replaceAll(" ", "-")}`, reset),
+      item: natahgasaItem(item),
+      cost,
+      label: `${natahgasaItem(item)} from Natahgasa, ${cost}`,
+    };
+  });
   const left = (wares: Ware[]) => `${remaining(wares.map((ware) => ware.id), done)} of ${wares.length} wares left`;
-  const all = [...keys, ...netracellKeys, ...cryobellKeys, ...[...palladino, ...duviri].map((ware) => ware.id)];
+  const all = [...keys, ...netracellKeys, ...cryobellKeys, ...[...palladino, ...duviri, ...tau].map((ware) => ware.id)];
 
   return (
     <Panel
@@ -197,6 +213,18 @@ export function WeeklyPanel({
                 : "This week's five offers not reported yet"
           }
           wares={duviri}
+          reset={reset}
+        />
+        <Vendor
+          name="Natahgasa in Tau, Fornax rank 5"
+          summary={
+            tauOffers
+              ? `${left(tau)}, for Tau resources`
+              : natahgasa === undefined
+                ? "Loading this week's wares"
+                : "This week's wares not reported yet"
+          }
+          wares={tau}
           reset={reset}
         />
       </ul>

@@ -20,7 +20,27 @@ const acrithis = {
   wares: ["Orokin Catalyst", "10,000 Kuva", "Pistol Riven Mod", "Shotgun Riven Mod", "Rifle Riven Mod"],
 };
 
-function Harness({ stock = acrithis }: { stock?: typeof acrithis | null }) {
+const natahgasa = {
+  week: acrithisWeek(Date.now()),
+  offers: [
+    {
+      item: "Omni Forma",
+      costs: [
+        { resource: "Chips", amount: 29740 },
+        { resource: "Universal Amniotika", amount: 70 },
+      ],
+    },
+    { item: "Kuva", costs: [{ resource: "Sentient Vitalizer", amount: 550 }] },
+  ],
+};
+
+function Harness({
+  stock = acrithis,
+  tau = natahgasa,
+}: {
+  stock?: typeof acrithis | null;
+  tau?: typeof natahgasa | null;
+}) {
   const [done, setDone] = useState<ReadonlySet<string>>(new Set<string>());
   return (
     <Checkoffs
@@ -34,14 +54,14 @@ function Harness({ stock = acrithis }: { stock?: typeof acrithis | null }) {
         })
       }
     >
-      <WeeklyPanel circuit={circuit} acrithis={stock} />
+      <WeeklyPanel circuit={circuit} acrithis={stock} natahgasa={tau} />
     </Checkoffs>
   );
 }
 
 // Teshin, two Circuit pools, four single weekly missions, five Netracells, three Cryobells, Palladino's
-// wares, then Acrithis's five offers and her husk Kuva.
-const TOTAL = 3 + 4 + 5 + 3 + PALLADINO_WARES.length + 6;
+// wares, Acrithis's five offers and her husk Kuva, then Natahgasa's two in this fixture.
+const TOTAL = 3 + 4 + 5 + 3 + PALLADINO_WARES.length + 6 + 2;
 
 describe("weekly box", () => {
   it("names Teshin's offering, both Circuit rows and the Iron Wake trade", () => {
@@ -166,5 +186,30 @@ describe("the Acrithis row", () => {
 
     expect(screen.queryByText("Orokin Catalyst Blueprint")).not.toBeInTheDocument();
     expect(screen.getByText("3 x 14,000 Kuva")).toBeInTheDocument();
+  });
+});
+
+describe("the Natahgasa row", () => {
+  it("opens to this week's wares with a tick and both prices", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(screen.getByText("2 of 2 wares left, for Tau resources")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Natahgasa in Tau/ }));
+
+    expect(screen.getByText("29,740 Chips + 70 Amniotika")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "100,000 Kuva from Natahgasa, 550 Vitalizers" }));
+    expect(screen.getByText("1 of 2 wares left, for Tau resources")).toBeInTheDocument();
+    expect(screen.getByText(`1 / ${TOTAL}`)).toBeInTheDocument();
+  });
+
+  it("lists only what she always has once last week's stock is out of date", async () => {
+    const user = userEvent.setup();
+    render(<Harness tau={{ ...natahgasa, week: natahgasa.week - 604_800_000 }} />);
+    expect(screen.getByText("This week's wares not reported yet")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Natahgasa in Tau/ }));
+
+    expect(screen.queryByText("Omni Forma")).not.toBeInTheDocument();
+    expect(screen.getByText("Veiled Riven Cipher")).toBeInTheDocument();
+    expect(screen.getAllByText("price not reported")).toHaveLength(3);
   });
 });

@@ -518,4 +518,12 @@ export default defineSchema({
     week: v.number(),
     wares: v.array(v.string()),
   }).index("by_week", ["week"]),
+
+  // Natahgasa's weekly wares by their wiki names, with what she charges, one row, this week's.
+  natahgasaOffers: defineTable({
+    week: v.number(),
+    offers: v.array(
+      v.object({ item: v.string(), costs: v.array(v.object({ resource: v.string(), amount: v.number() })) }),
+    ),
+  }).index("by_week", ["week"]),
 });
