@@ -110,6 +110,10 @@ omnia    https://wiki.warframe.com/w/File:Relic.png
 
 Omnia has no relic of its own, it takes every relic, so it uses the generic relic icon and the pill cycles its gradient through the spectrum over 4 seconds. Every other tier keeps one hue, on the text and the ring only: Lith bronze `#b87333`, Meso silver `#a8b0b8`, Neo gold `#d4a017`, Axi platinum `#e8e8ec`, Requiem crimson `#c03a3a`. Everything else in the app stays black and white.
 
+## Element icons
+
+Weapons on the Tasks page show their recommended element as the game's own icon at 20px, in color, because players know them on sight. Saved at 64px under `public/elements/<element>.png`, Digital Extremes artwork under the same policy, from `https://wiki.warframe.com/w/File:Dmg<Element>Small64.png`. A key under each list names them.
+
 ## Panel collapse
 
 Every world state panel has a chevron at the right of its header. It condenses the card to that header row and expands it back, animating the height over 150ms ease out, still with no motion under `prefers-reduced-motion`. The count pill stays readable while collapsed, so a shut panel still says how much is behind it. The choice is remembered per panel in `localStorage` under `voidwatch.panels.<name>`, read after mount so the server markup and the first paint always agree.

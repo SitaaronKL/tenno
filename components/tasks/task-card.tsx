@@ -22,6 +22,7 @@ import type { Element } from "@/lib/elements";
 import { codaOnSale, framesToWear, hits, leftOf, nextUp, type Offer, type StepView } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import type { Task } from "./api";
+import { ElementIcon } from "./element-icon";
 
 type SetHave = (name: string, have: number) => void;
 
@@ -51,10 +52,25 @@ function CountInput({ name, have, onSetHave }: { name: string; have: number; onS
 
 function ElementHint({ elements: [best, other] }: { elements: Element[] }) {
   return (
-    <span className="shrink-0 text-xs">
-      {best}
-      {other ? <span className="text-muted-foreground"> or {other}</span> : null}
+    // Two fixed slots, so the best picks line up down the list.
+    <span className="flex w-10.5 shrink-0 gap-0.5">
+      <ElementIcon element={best} />
+      {other ? <ElementIcon element={other} alt={`or ${other}`} className="opacity-50" /> : null}
     </span>
+  );
+}
+
+function ElementKey({ elements }: { elements: Element[] }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+      <span>Element to aim for, best first</span>
+      {elements.map((element) => (
+        <span key={element} className="flex items-center gap-1">
+          <ElementIcon element={element} alt="" className="size-4" />
+          {element}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -68,7 +84,10 @@ function FramesToWear({ rows }: { rows: ReturnType<typeof framesToWear> }) {
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
           {rows.map(({ element, frames }) => (
             <Fragment key={element}>
-              <dt>{element}</dt>
+              <dt className="flex items-start gap-1.5">
+                <ElementIcon element={element} alt="" className="size-4" />
+                {element}
+              </dt>
               <dd className="text-muted-foreground">{frames.join(", ")}</dd>
             </Fragment>
           ))}
@@ -155,7 +174,7 @@ export function TaskCard({
   // Once every step that uses a resource is ticked there is nothing left to count.
   const stock = task.stock.filter((item) => item.need > 0);
   const frames = framesToWear(task);
-  const weapons = shown.some((step) => step.elements);
+  const elements = [...new Set(shown.flatMap((step) => step.elements ?? []))];
   const onSale = codaOnSale(task, now).length > 0;
 
   return (
@@ -202,7 +221,7 @@ export function TaskCard({
         return (
           <section key={group ?? ""} className="mt-3 border-t border-border pt-3">
             {group ? <h3 className="text-xs text-muted-foreground">{group}</h3> : null}
-            <ul className={cn(ticks && "gap-x-6 sm:grid sm:grid-cols-2")}>
+            <ul className={cn(ticks && "gap-x-4 sm:grid sm:grid-cols-2")}>
               {steps.map((step) => (
                 <StepRow key={step.name} step={step} onSetHave={onSetHave} />
               ))}
@@ -211,11 +230,7 @@ export function TaskCard({
         );
       })}
 
-      {weapons ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          The element is the bonus to aim for, best first. An Elemental Vice can change it once the weapon is rank 40.
-        </p>
-      ) : null}
+      {elements.length > 0 ? <ElementKey elements={elements} /> : null}
       {frames.length > 0 ? <FramesToWear rows={frames} /> : null}
 
       {task.done > 0 ? (

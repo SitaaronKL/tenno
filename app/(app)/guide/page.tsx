@@ -34,7 +34,8 @@ export default function GuidePage() {
           <p>
             Tasks holds the long grinds: every Coda, Kuva and Tenet weapon, the Tauron Strikes, the Tau
             arcanes, or anything you type in. Each one shows what is left and what to do next, and each
-            weapon shows the bonus element to aim for.
+            weapon shows the bonus element to aim for. Got the wrong one? An Elemental Vice changes it once
+            the weapon is rank 40.
           </p>
           <p>
             You can text or tell your Cephalon what you got, like &quot;got the Tenet Cycron&quot;, or ask it
