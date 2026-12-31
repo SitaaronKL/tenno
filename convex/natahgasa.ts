@@ -2,7 +2,8 @@ import { v } from "convex/values";
 import { internalAction, internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { acrithisWeek } from "../lib/acrithis";
-import { NATAHGASA_POOL, NATAHGASA_RESOURCES } from "../lib/natahgasa";
+import { NATAHGASA_ALWAYS, NATAHGASA_POOL, NATAHGASA_RESOURCES } from "../lib/natahgasa";
+import { announceWares } from "./lib/vendors";
 import type { NatahgasaCost, NatahgasaOffer } from "../lib/natahgasa";
 
 // DE's feed leaves her stock out. Her Current Offerings subpage has no prices and skipped a week,
@@ -92,6 +93,9 @@ export const record = internalMutation({
     const current = rows.find((row) => row.week === week);
     if (!current) {
       await ctx.db.insert("natahgasaOffers", { week, offers });
+      // What she sells every week is never news.
+      const rare = offers.map((ware) => ware.item).filter((item) => !NATAHGASA_ALWAYS.includes(item));
+      await announceWares(ctx, "Natahgasa", week, rare);
     } else if (JSON.stringify(current.offers) !== JSON.stringify(offers)) {
       // Players fix a wrong price now and then, the latest report wins.
       await ctx.db.patch(current._id, { offers });

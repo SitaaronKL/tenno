@@ -100,6 +100,11 @@ export const SUGGESTIONS: Suggestion[] = [
     filter: { kind: "coda" },
   },
   {
+    label: "Something on your Tasks list is up",
+    description: "Missing Coda weapons back on sale, or an item you track from a vendor, Baro, an invasion or an alert",
+    filter: { kind: "tasks" },
+  },
+  {
     label: "Nightwave new week",
     description: "The weekly acts rolled over, new standing to earn",
     filter: { kind: "nightwave" },

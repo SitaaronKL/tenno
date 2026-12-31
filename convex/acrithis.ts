@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalAction, internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { ACRITHIS_POOL, acrithisWeek } from "../lib/acrithis";
+import { announceWares } from "./lib/vendors";
 
 // DE's feed leaves her stock out. Wiki players post the five offers on this page after each reset.
 const PAGE =
@@ -49,6 +50,7 @@ export const record = internalMutation({
     const current = rows.find((row) => row.week === week);
     if (!current) {
       await ctx.db.insert("acrithisOffers", { week, wares });
+      await announceWares(ctx, "Acrithis", week, wares);
     } else if (current.wares.join() !== wares.join()) {
       // Players fix a wrong entry now and then, the latest report wins.
       await ctx.db.patch(current._id, { wares });

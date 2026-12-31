@@ -92,6 +92,9 @@ export const WeeklyBriefFilter = z.object({
 // A roll on sale that takes a weapon to 60%, judged against the bonuses the player saved.
 export const CodaFilter = z.object({ kind: z.literal("coda") });
 
+// Anything on the player's Tasks list that goes on offer for a limited time.
+export const TasksFilter = z.object({ kind: z.literal("tasks") });
+
 export const RuleFilter = z.discriminatedUnion("kind", [
   FissureFilter,
   InvasionFilter,
@@ -107,6 +110,7 @@ export const RuleFilter = z.discriminatedUnion("kind", [
   ResetFilter,
   WeeklyBriefFilter,
   CodaFilter,
+  TasksFilter,
 ]);
 
 export const RuleInput = z.object({

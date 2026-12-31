@@ -32,6 +32,7 @@ rules         { userId, name, filter: RuleFilter, mode, channels, enabled, sourc
                 index by_user [userId], by_kind [filter.kind, enabled]
 notifications { userId, ruleId, eventId, channel, status: "pending"|"sent"|"failed"|"skipped", error?, createdAt, sentAt? }
                 index by_rule_event [ruleId, eventId], by_user_status [userId, status], by_status [status]
+tasks         { userId, kind, title, steps?, counts, createdAt }      index by_user [userId], see docs/decisions/tasks.md
 items         { uniqueName, name, category, kind: masteryKind, masteryReq, masteryXp, buildable, components }
                 index by_unique_name [uniqueName], by_kind [kind]
 starNodes     { uniqueName, name, planet, masteryReq }              index by_unique_name [uniqueName]

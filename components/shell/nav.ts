@@ -6,6 +6,7 @@ import { AtomIcon } from "@/components/icons/atom";
 import { HammerIcon } from "@/components/icons/hammer";
 import { PackageIcon } from "@/components/icons/package";
 import { EarthIcon } from "@/components/icons/earth";
+import { ListChecksIcon } from "@/components/icons/list-checks";
 
 // Every animated icon exposes the same imperative handle, so the nav item can drive it on its own hover.
 export type AnimatedIconHandle = {
@@ -25,6 +26,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "World state", icon: LayoutGridIcon },
+  { href: "/tasks", label: "Tasks", icon: ListChecksIcon },
   { href: "/rules", label: "Notifications", icon: WorkflowIcon },
   { href: "/builds", label: "Builds", icon: HammerIcon },
   { href: "/chat", label: "Cephalon", icon: MessageCircleIcon },

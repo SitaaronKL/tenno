@@ -261,6 +261,7 @@ export function RuleForm({
         return { kind, world, state: cycleState, leadMinutes: lead === "" ? null : Number(lead) };
       case "nightwave":
       case "coda":
+      case "tasks":
         return { kind };
       case "bounty":
         return {
@@ -436,6 +437,7 @@ export function RuleForm({
         )}
 
         {kind === "coda" && <span className="text-muted-foreground">gets a weapon to 60%</span>}
+        {kind === "tasks" && <span className="text-muted-foreground">on your list go on offer</span>}
 
         {kind === "weeklyBrief" && (
           <Chip

@@ -1,4 +1,5 @@
 import type { RuleFilter } from "../lib/contracts/rule";
+import { TASK_EVENTS } from "../lib/tasks";
 
 // One world event as stored in worldEvents. Payload shapes come from lib/contracts/worldstate.
 export type MatchEvent = { kind: string; payload: unknown };
@@ -74,6 +75,8 @@ export function bountyRows(
 export function matches(filter: RuleFilter, event: MatchEvent): boolean {
   // The brief has no event of its own, it wakes on the weekly circuit rotation.
   if (filter.kind === "weeklyBrief") return event.kind === "circuit";
+  // Whether it is on the player's list is a lookup, rules.evaluate does that.
+  if (filter.kind === "tasks") return TASK_EVENTS.includes(event.kind);
   if (filter.kind !== event.kind) return false;
   const p = rec(event.payload);
 

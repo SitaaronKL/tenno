@@ -9,6 +9,9 @@ crons.interval("ingest", { minutes: 5 }, internal.ingest.pull.pull, { platform: 
 // Coda rolls are reported by hand after each 4 day swap, half an hour picks them up soon enough.
 crons.interval("coda offers", { minutes: 30 }, internal.coda.refresh, {});
 
+// The swap itself is a clock, every fourth midnight UTC. Hourly, so a missed run catches up.
+crons.hourly("coda swap", { minuteUTC: 1 }, internal.coda.announceSwap, {});
+
 // Acrithis restocks on Monday and wiki players post it within hours, hourly also picks up fixes.
 crons.interval("acrithis offers", { hours: 1 }, internal.acrithis.refresh, {});
 

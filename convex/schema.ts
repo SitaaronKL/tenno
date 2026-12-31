@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { vTaskKind, vTaskStep } from "./lib/validators";
 import {
   vChannel as channel,
   vCycleWorld as cycleWorld,
@@ -504,6 +505,17 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_user", ["userId"]),
   // end v2-resources block
+
+  // The long grinds on a player's Tasks page. Coda counts are not here, they are the coda: ticks above.
+  tasks: defineTable({
+    userId: v.id("users"),
+    kind: vTaskKind,
+    title: v.string(),
+    // Only a custom task stores its steps, a preset reads them from lib/tasks.ts.
+    steps: v.optional(v.array(vTaskStep)),
+    counts: v.array(v.object({ name: v.string(), have: v.number() })),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
 
   // Eleanor's Coda rolls, one row per 4 day batch, as players reported them.
   codaOffers: defineTable({

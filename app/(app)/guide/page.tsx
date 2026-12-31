@@ -30,6 +30,17 @@ export default function GuidePage() {
           </p>
         </Section>
 
+        <Section title="Tasks">
+          <p>
+            Tasks holds the long grinds: every Coda, Kuva and Tenet weapon, the Tauron Strikes, the Tau
+            arcanes, or anything you type in. Each one shows what is left and what to do next.
+          </p>
+          <p>
+            You can text or tell your Cephalon what you got, like &quot;got the Tenet Cycron&quot;, or ask it
+            what to farm.
+          </p>
+        </Section>
+
         <Section title="Notifications">
           <p>
             A rule says what you care about, Voidwatch watches for it and pings you the moment it

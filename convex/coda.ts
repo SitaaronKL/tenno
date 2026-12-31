@@ -136,6 +136,35 @@ export const record = internalMutation({
   },
 });
 
+// The swap follows the clock, so it is an event even before anyone reports a roll. A tasks rule
+// reads it to say which missing weapons are back on sale. Late is fine, a day old is not news.
+export const announceSwap = internalMutation({
+  args: { now: v.optional(v.number()) },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const now = args.now ?? Date.now();
+    const { batch, start, end } = codaCycle(now);
+    if (now - start > 86_400_000) return false;
+    const key = `codaSwap:${start}`;
+    const seen = await ctx.db
+      .query("worldEvents")
+      .withIndex("by_platform_kind_key", (q) => q.eq("platform", "pc").eq("kind", "codaSwap").eq("key", key))
+      .first();
+    if (seen) return false;
+    const eventId = await ctx.db.insert("worldEvents", {
+      platform: "pc",
+      kind: "codaSwap",
+      key,
+      startsAt: start,
+      expiresAt: end,
+      seenAt: now,
+      payload: { batch },
+    });
+    await ctx.scheduler.runAfter(0, internal.rules.evaluate, { eventIds: [eventId] });
+    return true;
+  },
+});
+
 // Public, like world state. No clock in a query, so it hands back the newest rows and the
 // panel picks the one for its own cycle.
 export const recent = query({

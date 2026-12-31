@@ -6,6 +6,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./lib/auth";
 import { matches } from "./matcher";
 import { ownedBy } from "./coda";
+import { viewsFor } from "./tasks";
+import { TASK_EVENTS, alertLine } from "../lib/tasks";
 import { buyLines, worthBuying, type CodaOffer } from "../lib/coda";
 import { RuleInput, type RuleFilter } from "../lib/contracts/rule";
 import { vRuleFilter, vRuleInput } from "./lib/validators";
@@ -157,6 +159,7 @@ export const evaluate = internalMutation({
       // The weekly brief has no event of its own, it listens to the circuit rotation.
       const kinds: RuleFilter["kind"][] =
         event.kind === "circuit" ? ["weeklyBrief"] : [event.kind as RuleFilter["kind"]];
+      if (TASK_EVENTS.includes(event.kind)) kinds.push("tasks");
       const rules = (
         await Promise.all(
           kinds.map((kind) =>
@@ -187,6 +190,11 @@ export const evaluate = internalMutation({
           const offers = worthBuying((event.payload as { offers: CodaOffer[] }).offers, owned);
           if (offers.length === 0) continue;
           line = buyLines(offers, owned);
+        }
+        if (rule.filter.kind === "tasks") {
+          const found = alertLine(await viewsFor(ctx, rule.userId), event);
+          if (found === null) continue;
+          line = found;
         }
 
         for (const channel of rule.channels) {

@@ -6,6 +6,8 @@ import { RuleInput } from "../../lib/contracts/rule";
 import type { WorldState } from "../../lib/contracts/worldstate";
 import type { SearchResult } from "../wiki";
 import type { BuildDraftResult } from "./buildDrafter";
+import { acrithisWeek } from "../../lib/acrithis";
+import { PRESET_KINDS, hits, leftOf, nextUp, offersNow, type Offer } from "../../lib/tasks";
 
 // Every execute is annotated, otherwise the tools and the generated api infer through each other.
 
@@ -68,6 +70,106 @@ export const draftBuild = createTool({
       item,
       goal,
     });
+  },
+});
+
+type TaskSummary = {
+  task: string;
+  done: string;
+  next: string;
+  onOfferNow: string[];
+  left: string[];
+  resources: string[];
+};
+
+export const listTasks = createTool({
+  description:
+    "The user's Tasks list, the long grinds they are working through: what is left on each, the next step, " +
+    "and anything on it that is on offer right now. Use it for what should I farm, what am I missing, how far am I.",
+  inputSchema: z.object({}),
+  execute: async (ctx): Promise<TaskSummary[]> => {
+    const [views, state, natahgasa, acrithis] = await Promise.all([
+      ctx.runQuery(internal.tasks.listForUser, { userId: owner(ctx) }),
+      ctx.runQuery(api.worldstate.get, { platform: "pc" }) as Promise<WorldState | null>,
+      ctx.runQuery(api.natahgasa.latest, {}),
+      ctx.runQuery(api.acrithis.latest, {}),
+    ]);
+    const now = Date.now();
+    const week = acrithisWeek(now);
+    const vendors: Offer[] = [];
+    if (natahgasa?.week === week) vendors.push({ from: "Natahgasa this week", items: natahgasa.offers.map((o) => o.item) });
+    if (acrithis?.week === week) vendors.push({ from: "Acrithis this week", items: acrithis.wares });
+    const offers = offersNow(state, vendors, now);
+    return views.map((view) => ({
+      task: view.title,
+      done: `${view.done} of ${view.total}`,
+      next: nextUp(view, now),
+      onOfferNow: hits(view, offers),
+      left: leftOf(view).map((step) => (step.want > 1 ? `${step.name} ${step.have}/${step.want}` : step.name)),
+      resources: view.stock.map((s) => `${s.name} ${s.have}/${s.need}`),
+    }));
+  },
+});
+
+export const addTask = createTool({
+  description:
+    "Put a farming goal on the user's Tasks list. Known lists fill themselves in: coda, kuva and tenet are every " +
+    "weapon of that kind, tauron is the Tauron Strikes, Perita Rebellion resources and Focus schools, tauArcanes is " +
+    "the 13 arcanes from the Tau update. Anything else is custom, with a title and what to get. Adding a list twice is safe.",
+  inputSchema: z.object({
+    kind: z.enum([...PRESET_KINDS, "custom"]),
+    title: z.string().nullable().describe("custom only, for example Voruna Prime"),
+    steps: z
+      .array(z.object({ name: z.string(), want: z.number().describe("how many, 1 for a thing you get once") }))
+      .nullable()
+      .describe("custom only, the items to get by their in game names, null when the title says it all"),
+  }),
+  execute: async (ctx, { kind, title, steps }): Promise<string> => {
+    await ctx.runMutation(internal.tasks.addForUser, {
+      userId: owner(ctx),
+      kind,
+      title: title ?? undefined,
+      steps: steps ?? undefined,
+    });
+    return "On the list";
+  },
+});
+
+type TaskUpdateResult = {
+  error?: string;
+  changed: string[];
+  unclear: { said: string; options: string[] }[];
+};
+
+export const updateTask = createTool({
+  description:
+    "Record progress on a task. have sets the total they own, add is what they just got on top. A thing you get once " +
+    "is have 1, or have 0 to untick it. When they name what they are missing instead, call listTasks and mark the rest. " +
+    "Anything in unclear was not saved, ask which one they meant.",
+  inputSchema: z.object({
+    task: z.string().describe("the task's title, or coda, kuva, tenet, tauron, tauArcanes"),
+    updates: z.array(
+      z.object({
+        name: z.string().describe("the item, for example Tenet Cycron or Lyroic Bridge"),
+        have: z.number().nullable(),
+        add: z.number().nullable(),
+      }),
+    ),
+  }),
+  execute: async (ctx, { task, updates }): Promise<TaskUpdateResult> => {
+    return await ctx.runMutation(internal.tasks.updateForUser, {
+      userId: owner(ctx),
+      task,
+      updates: updates.map(({ name, have, add }) => ({ name, have: have ?? undefined, add: add ?? undefined })),
+    });
+  },
+});
+
+export const removeTask = createTool({
+  description: "Take a whole task off the user's list, with its counts. Only when they ask for it.",
+  inputSchema: z.object({ task: z.string().describe("the task's title") }),
+  execute: async (ctx, { task }): Promise<string> => {
+    return await ctx.runMutation(internal.tasks.removeForUser, { userId: owner(ctx), task });
   },
 });
 

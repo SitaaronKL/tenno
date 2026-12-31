@@ -11,6 +11,7 @@ const isProtectedRoute = createRouteMatcher([
   "/rules(.*)",
   "/chat(.*)",
   "/mastery(.*)",
+  "/tasks(.*)",
   "/settings(.*)",
 ]);
 

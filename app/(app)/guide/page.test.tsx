@@ -8,6 +8,7 @@ describe("the guide", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
       "World state",
+      "Tasks",
       "Notifications",
       "iMessage",
       "Personal Cephalon",

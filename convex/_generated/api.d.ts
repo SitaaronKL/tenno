@@ -47,6 +47,7 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as lib_phone from "../lib/phone.js";
 import type * as lib_resources from "../lib/resources.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as lib_vendors from "../lib/vendors.js";
 import type * as mastery from "../mastery.js";
 import type * as matcher from "../matcher.js";
 import type * as mods from "../mods.js";
@@ -61,6 +62,7 @@ import type * as resendHttp from "../resendHttp.js";
 import type * as resets from "../resets.js";
 import type * as retention from "../retention.js";
 import type * as rules from "../rules.js";
+import type * as tasks from "../tasks.js";
 import type * as wiki from "../wiki.js";
 import type * as worldstate from "../worldstate.js";
 
@@ -110,6 +112,7 @@ declare const fullApi: ApiFromModules<{
   "lib/phone": typeof lib_phone;
   "lib/resources": typeof lib_resources;
   "lib/validators": typeof lib_validators;
+  "lib/vendors": typeof lib_vendors;
   mastery: typeof mastery;
   matcher: typeof matcher;
   mods: typeof mods;
@@ -124,6 +127,7 @@ declare const fullApi: ApiFromModules<{
   resets: typeof resets;
   retention: typeof retention;
   rules: typeof rules;
+  tasks: typeof tasks;
   wiki: typeof wiki;
   worldstate: typeof worldstate;
 }>;

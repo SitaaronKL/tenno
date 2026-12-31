@@ -80,7 +80,19 @@ export const vRuleFilter = v.union(
     archimedea: v.boolean(),
   }),
   v.object({ kind: v.literal("coda") }),
+  v.object({ kind: v.literal("tasks") }),
 );
+
+// Convex mirror of TaskKind in lib/tasks.ts.
+export const vTaskKind = v.union(
+  v.literal("coda"),
+  v.literal("kuva"),
+  v.literal("tenet"),
+  v.literal("tauron"),
+  v.literal("tauArcanes"),
+  v.literal("custom"),
+);
+export const vTaskStep = v.object({ name: v.string(), want: v.number() });
 
 // What rules.create takes and what the AI rule builder drafts.
 export const vRuleInput = v.object({
