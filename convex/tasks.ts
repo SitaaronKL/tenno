@@ -70,7 +70,7 @@ async function leveled(ctx: QueryCtx, userId: Id<"users">): Promise<Set<string>>
 export async function viewsFor(ctx: QueryCtx, userId: Id<"users">): Promise<StoredView[]> {
   const tasks = await tasksOf(ctx, userId);
   const has = (...kinds: TaskKind[]) => tasks.some((task) => kinds.includes(task.kind));
-  const synced = has("kuva", "tenet") ? await leveled(ctx, userId) : new Set<string>();
+  const synced = has("kuva", "tenet", "incarnon") ? await leveled(ctx, userId) : new Set<string>();
   // The Coda box and this list must never disagree, so both read the same ticks.
   const coda = has("coda") ? await ownedBy(ctx, userId) : new Map<string, number | undefined>();
   return tasks.map((task) => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import items from "@/convex/gamedata/items.json";
 import { CODA_ANCHOR, CODA_BATCH_MS } from "./coda";
 import { ELEMENTS } from "./elements";
+import { CIRCUIT_WEEKS, circuitWeek } from "./incarnon";
 import {
   PRESETS,
   alertLine,
@@ -13,6 +14,7 @@ import {
   leftOf,
   nextUp,
   offersNow,
+  sectionsOf,
   type PresetKind,
 } from "./tasks";
 
@@ -95,6 +97,62 @@ describe("what to do next", () => {
     const sisters = PRESETS.tenet.steps.filter((s) => s.group === "From Sisters of Parvos").map((s) => [s.name, 1]);
     expect(nextUp(view("tenet"), 0)).toBe("Hunt a Sister of Parvos, 11 weapons to go");
     expect(nextUp(view("tenet", Object.fromEntries(sisters)), 0)).toMatch(/200 Corrupted Holokeys/);
+  });
+});
+
+describe("the Incarnon list", () => {
+  const circuit = (steelPath: string[]) => ({ normal: [], steelPath, expiresAt: 100 });
+  const live = (steelPath: string[], now = 0) =>
+    offersNow({ invasions: [], alerts: [], circuit: circuit(steelPath) } as never, [], now);
+  const week9 = ["Vectis", "Stug", "Ballistica", "Destreza", "Obex"];
+  const own = (...names: string[]) => view("incarnon", Object.fromEntries(names.map((name) => [name, 1])));
+
+  it("has all 45 adapters and the 8 born as Incarnons, each a real weapon", () => {
+    const roster = new Map(
+      ((Array.isArray(items) ? items : Object.values(items)) as { name: string; uniqueName: string }[]).map((row) => [
+        row.name,
+        row.uniqueName,
+      ]),
+    );
+    const { steps } = PRESETS.incarnon;
+    expect([CIRCUIT_WEEKS.flat().length, steps.length]).toEqual([45, 53]);
+    expect(steps.filter((step) => !roster.has(step.name)).map((step) => step.name)).toEqual([]);
+    for (const step of steps.filter((s) => s.item)) expect(step.item).toBe(roster.get(step.name));
+  });
+
+  it("knows the week from DE's own spelling", () => {
+    expect(circuitWeek(["Torid", "DualToxocyst", "DualIchor", "Miter", "Atomos"])).toBe(4);
+    expect(circuitWeek(["Boar", "Lato"])).toBeNull();
+    expect(hits(own(), live(["Torid", "DualToxocyst", "DualIchor", "Miter", "Atomos"]))[0]).toContain("Dual Toxocyst");
+  });
+
+  it("puts this week first and counts the rest from it", () => {
+    const sections = sectionsOf(own(), live(week9));
+    expect(sections.slice(0, 3).map((s) => [s.group, s.wait])).toEqual([
+      ["Circuit week 9", 0],
+      ["Circuit week 1", 1],
+      ["Circuit week 2", 2],
+    ]);
+    expect(sections).toHaveLength(12);
+    expect(sectionsOf(own(), live(week9, 100))[0].title).toBe("Circuit week 1");
+  });
+
+  it("says what to pick, or when the next one you lack comes round", () => {
+    expect(nextUp(own("Obex", "Stug", "Destreza"), 0, live(week9))).toBe(
+      "Run the Steel Path Circuit this week for Vectis, Ballistica",
+    );
+    expect(nextUp(own(...week9, ...CIRCUIT_WEEKS[0], "Boar", "Gorgon", "Anku"), 0, live(week9))).toBe(
+      "Nothing you need in the Circuit until 2 weeks from now: Gammacor, Angstrum. Until then, Laetum: Zariman, blueprint from Cavalero",
+    );
+  });
+
+  it("keeps adapters and other offers apart", () => {
+    const wraith = [{ from: "invasion at Mot", items: ["Latron Wraith Barrel"] }];
+    expect(hits(own(), wraith)).toEqual([]);
+    expect(hits(custom("Vectis"), live(week9))).toEqual([]);
+    const event = { kind: "circuit", startsAt: 0, payload: circuit(week9) };
+    expect(alertLine([own("Obex", "Stug", "Destreza")], event)).toBe("Vectis, Ballistica: Steel Path Circuit this week");
+    expect(alertLine([own(...week9)], event)).toBeNull();
   });
 });
 

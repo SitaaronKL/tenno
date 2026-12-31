@@ -1,9 +1,10 @@
 import { CODA_COST, CODA_WEAPONS, codaCycle } from "./coda";
 import type { WorldState } from "./contracts/worldstate";
 import { ELEMENTS, PROGENITORS, type Element } from "./elements";
+import { CIRCUIT_WEEKS, circuitWeek, weeksUntil } from "./incarnon";
 
 // The long grinds a player works through over weeks. Pure logic, shared by the page, the agent and the alerts.
-export const PRESET_KINDS = ["coda", "kuva", "tenet", "tauron", "tauArcanes"] as const;
+export const PRESET_KINDS = ["coda", "kuva", "tenet", "incarnon", "tauron", "tauArcanes"] as const;
 export type PresetKind = (typeof PRESET_KINDS)[number];
 export type TaskKind = PresetKind | "custom";
 
@@ -78,6 +79,25 @@ const TENET: Step[] = [
   weapon("Tenet Livia", `${C}Melee/CrpBriefcase2HKatana/CrpBriefcase2HKatana`, GLAST),
 ];
 
+// Weapons born as Incarnons tick from Mastery. Adapters cannot, a leveled Boar says nothing about owning its adapter.
+const circuitGroup = (week: number) => `Circuit week ${week + 1}`;
+const CAVALERO = "Zariman, blueprint from Cavalero";
+const LOID = "Deimos, Armatus Disruption or 360 Vessel Capillaries at Loid";
+const HUSKS = "Duviri, 96 Scuttler Husks from Isleweaver";
+const Z = "/Lotus/Weapons/Tenno/Zariman/";
+const native = (name: string, item: string, group: string): Step => ({ name, want: 1, item, group });
+const INCARNON: Step[] = [
+  ...CIRCUIT_WEEKS.flatMap((week, i) => week.map((name) => ({ name, want: 1, group: circuitGroup(i) }))),
+  native("Laetum", `${Z}Pistols/HeavyPistol/ZarimanHeavyPistol`, CAVALERO),
+  native("Innodem", `${Z}Melee/Dagger/ZarimanDaggerWeapon`, CAVALERO),
+  native("Phenmor", `${Z}LongGuns/SemiAutoRifle/ZarimanSemiAutoRifle`, CAVALERO),
+  native("Felarx", `${Z}LongGuns/PumpShotgun/ZarimanPumpShotgun`, CAVALERO),
+  native("Praedos", `${Z}Melee/Tonfas/ZarimanTonfaWeapon`, CAVALERO),
+  native("Onos", "/Lotus/Weapons/Thanotech/EntratiWristGun/EntratiWristGunWeapon", LOID),
+  native("Ruvox", "/Lotus/Weapons/Thanotech/EntFistIncarnon/EntFistIncarnon", LOID),
+  native("Thalys", `${Z}Melee/HeavyScythe/ZarimanHeavyScythe/ZarimanHeavyScytheWeapon`, HUSKS),
+];
+
 // Which Perita Rebellion boss pays each resource, and what each school's nodes cost, from the wiki.
 const TAURON_RESOURCES = [
   { name: "Lyroic Bridge", boss: "Hunhullus" },
@@ -134,6 +154,7 @@ export const PRESETS: Record<PresetKind, { title: string; steps: Step[] }> = {
   },
   kuva: { title: "Kuva weapons", steps: KUVA },
   tenet: { title: "Tenet weapons", steps: TENET },
+  incarnon: { title: "Incarnon weapons", steps: INCARNON },
   tauron: { title: "Tauron Strikes and Focus", steps: TAURON },
   tauArcanes: { title: "Tau arcanes", steps: TAU_ARCANES },
 };
@@ -197,8 +218,40 @@ export function framesToWear(view: TaskView): { element: Element; frames: string
     .map((element) => ({ element, frames: PROGENITORS[element] }));
 }
 
+const circuitOffer = (offers: Offer[]) => offers.find((offer) => offer.only === "incarnon");
+
+// A list's headings in the order to work through them. Circuit weeks start from the one that is on.
+export function sectionsOf(view: TaskView, offers: Offer[]): { group?: string; title?: string; wait?: number }[] {
+  const groups = [...new Set(view.steps.map((step) => step.group))];
+  const current = view.kind === "incarnon" ? circuitWeek(circuitOffer(offers)?.items ?? []) : null;
+  if (current === null) return groups.map((group) => ({ group, title: group }));
+  const circuit = CIRCUIT_WEEKS.map((_, week) => ({ group: circuitGroup(week), wait: weeksUntil(week, current) }))
+    .sort((a, b) => a.wait - b.wait)
+    .map(({ group, wait }) => ({
+      group,
+      wait,
+      title: wait === 0 ? "In the Circuit this week, pick two" : wait === 1 ? "Next week" : `In ${wait} weeks`,
+    }));
+  const known = new Set(circuit.map(({ group }) => group));
+  return [...circuit, ...groups.filter((group) => !known.has(group ?? "")).map((group) => ({ group, title: group }))];
+}
+
+function nextIncarnon(view: TaskView, offers: Offer[]): string {
+  const left = leftOf(view);
+  for (const { group, title, wait } of sectionsOf(view, offers)) {
+    const found = left.filter((step) => step.group === group);
+    if (found.length === 0) continue;
+    if (wait === 0) return `Run the Steel Path Circuit this week for ${found.length > 2 ? "two of " : ""}${names(found)}`;
+    if (wait === undefined) return `${names(found)}: ${title}`;
+    const native = left.find((step) => step.item);
+    const meanwhile = native ? `. Until then, ${native.name}: ${native.group}` : "";
+    return `Nothing you need in the Circuit until ${wait === 1 ? "next week" : `${wait} weeks from now`}: ${names(found)}${meanwhile}`;
+  }
+  return "All done";
+}
+
 // The one thing to go and do for this task.
-export function nextUp(view: TaskView, now: number): string {
+export function nextUp(view: TaskView, now: number, offers: Offer[] = []): string {
   const left = leftOf(view);
   if (left.length === 0) return "All done";
   switch (view.kind) {
@@ -214,6 +267,8 @@ export function nextUp(view: TaskView, now: number): string {
       if (sisters.length > 0) return `Hunt a Sister of Parvos, ${weapons(sisters.length)}`;
       return `Run Void Storms for ${n(left.length * HOLOKEY_COST)} Corrupted Holokeys, then buy from Ergo Glast`;
     }
+    case "incarnon":
+      return nextIncarnon(view, offers);
     case "tauron": {
       const [short] = [...view.stock].sort((a, b) => b.need - b.have - (a.need - a.have));
       if (short && short.need > short.have) {
@@ -243,8 +298,8 @@ export function nextUp(view: TaskView, now: number): string {
   }
 }
 
-// Something handing out items for a limited time.
-export type Offer = { from: string; items: string[] };
+// Something handing out items for a limited time. only keeps an adapter named Boar away from other lists.
+export type Offer = { from: string; items: string[]; only?: "incarnon" };
 
 type Reward = { item: string } | null;
 const rewardNames = (rewards: Reward[]) => rewards.flatMap((reward) => (reward ? [reward.item] : []));
@@ -264,6 +319,13 @@ export function offerOf(kind: string, payload: unknown): Offer | null {
       const p = payload as NonNullable<WorldState["baro"]>;
       return { from: `Baro at ${p.location}`, items: p.inventory.map((entry) => entry.item) };
     }
+    case "circuit": {
+      const p = payload as NonNullable<WorldState["circuit"]>;
+      const week = circuitWeek(p.steelPath);
+      // DE writes DualToxocyst, the list says Dual Toxocyst.
+      const items = week === null ? p.steelPath : CIRCUIT_WEEKS[week];
+      return { from: "Steel Path Circuit this week", items, only: "incarnon" };
+    }
     case "vendor":
       return payload as Offer;
     default:
@@ -277,6 +339,7 @@ export function offersNow(state: WorldState | null | undefined, vendors: Offer[]
     ...(state?.invasions ?? []).map((invasion) => offerOf("invasion", invasion)),
     ...(state?.alerts ?? []).filter(live).map((alert) => offerOf("alert", alert)),
     ...(state?.baro && live(state.baro) ? [offerOf("baro", state.baro)] : []),
+    ...(state?.circuit && now < state.circuit.expiresAt ? [offerOf("circuit", state.circuit)] : []),
     ...vendors,
   ].filter((offer): offer is Offer => offer !== null);
 }
@@ -289,6 +352,8 @@ const mentions = (item: string, name: string) => plain(name) !== "" && ` ${plain
 export function hits(view: TaskView, offers: Offer[]): string[] {
   const left = leftOf(view);
   return offers.flatMap((offer) => {
+    // Baro's Prisma Gorgon is not the Gorgon's adapter, so this list listens to the Circuit alone.
+    if ((offer.only === "incarnon") !== (view.kind === "incarnon")) return [];
     const found = left.filter((step) => offer.items.some((item) => mentions(item, step.name)));
     return found.length > 0 ? [`${names(found)}: ${offer.from}`] : [];
   });
@@ -308,7 +373,7 @@ export function alertLine(views: TaskView[], event: { kind: string; startsAt: nu
 }
 
 // Every world event a tasks rule listens to.
-export const TASK_EVENTS = ["codaSwap", "invasion", "alert", "baro", "vendor"];
+export const TASK_EVENTS = ["codaSwap", "circuit", "invasion", "alert", "baro", "vendor"];
 
 // Players say "nukor", the list says "Kuva Nukor". One match is an answer, several are a question.
 export function findByName(all: string[], said: string): string[] {

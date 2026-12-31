@@ -32,7 +32,7 @@ export default function GuidePage() {
 
         <Section title="Tasks">
           <p>
-            Tasks holds the long grinds: every Coda, Kuva and Tenet weapon, the Tauron Strikes, the Tau
+            Tasks holds the long grinds: every Coda, Kuva, Tenet and Incarnon weapon, the Tauron Strikes, the Tau
             arcanes, or anything you type in. Each one shows what is left and what to do next, and each
             weapon shows the bonus element to aim for. Got the wrong one? An Elemental Vice changes it once
             the weapon is rank 40.

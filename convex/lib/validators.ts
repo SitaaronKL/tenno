@@ -88,6 +88,7 @@ export const vTaskKind = v.union(
   v.literal("coda"),
   v.literal("kuva"),
   v.literal("tenet"),
+  v.literal("incarnon"),
   v.literal("tauron"),
   v.literal("tauArcanes"),
   v.literal("custom"),

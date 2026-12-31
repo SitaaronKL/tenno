@@ -7,7 +7,7 @@ import type { WorldState } from "../../lib/contracts/worldstate";
 import type { SearchResult } from "../wiki";
 import type { BuildDraftResult } from "./buildDrafter";
 import { acrithisWeek } from "../../lib/acrithis";
-import { PRESET_KINDS, framesToWear, hits, leftOf, nextUp, offersNow, type Offer } from "../../lib/tasks";
+import { PRESET_KINDS, framesToWear, hits, leftOf, nextUp, offersNow, sectionsOf, type Offer } from "../../lib/tasks";
 
 // Every execute is annotated, otherwise the tools and the generated api infer through each other.
 
@@ -102,26 +102,30 @@ export const listTasks = createTool({
     if (natahgasa?.week === week) vendors.push({ from: "Natahgasa this week", items: natahgasa.offers.map((o) => o.item) });
     if (acrithis?.week === week) vendors.push({ from: "Acrithis this week", items: acrithis.wares });
     const offers = offersNow(state, vendors, now);
-    return views.map((view) => ({
-      task: view.title,
-      done: `${view.done} of ${view.total}`,
-      next: nextUp(view, now),
-      onOfferNow: hits(view, offers),
-      left: leftOf(view).map((step) => {
-        if (step.want > 1) return `${step.name} ${step.have}/${step.want}`;
-        return step.elements ? `${step.name} (${step.elements.join(" or ")})` : step.name;
-      }),
-      wear: framesToWear(view).map(({ element, frames }) => `${element}: ${frames.join(", ")}`),
-      resources: view.stock.map((s) => `${s.name} ${s.have}/${s.need}`),
-    }));
+    return views.map((view) => {
+      const when = new Map(sectionsOf(view, offers).map(({ group, title }) => [group, title]));
+      return {
+        task: view.title,
+        done: `${view.done} of ${view.total}`,
+        next: nextUp(view, now, offers),
+        onOfferNow: hits(view, offers),
+        left: leftOf(view).map((step) => {
+          if (step.want > 1) return `${step.name} ${step.have}/${step.want}`;
+          if (view.kind === "incarnon") return `${step.name} (${when.get(step.group)})`;
+          return step.elements ? `${step.name} (${step.elements.join(" or ")})` : step.name;
+        }),
+        wear: framesToWear(view).map(({ element, frames }) => `${element}: ${frames.join(", ")}`),
+        resources: view.stock.map((s) => `${s.name} ${s.have}/${s.need}`),
+      };
+    });
   },
 });
 
 export const addTask = createTool({
   description:
     "Put a farming goal on the user's Tasks list. Known lists fill themselves in: coda, kuva and tenet are every " +
-    "weapon of that kind, tauron is the Tauron Strikes, Perita Rebellion resources and Focus schools, tauArcanes is " +
-    "the 13 arcanes from the Tau update. Anything else is custom, with a title and what to get. Adding a list twice is safe.",
+    "weapon of that kind, incarnon is every Incarnon adapter and weapon, tauron is the " +
+    "Tauron Strikes, Perita Rebellion resources and Focus schools, tauArcanes is the 13 arcanes from the Tau update. Anything else is custom, with a title and what to get. Adding a list twice is safe.",
   inputSchema: z.object({
     kind: z.enum([...PRESET_KINDS, "custom"]),
     title: z.string().nullable().describe("custom only, for example Voruna Prime"),
@@ -153,7 +157,7 @@ export const updateTask = createTool({
     "is have 1, or have 0 to untick it. When they name what they are missing instead, call listTasks and mark the rest. " +
     "Anything in unclear was not saved, ask which one they meant.",
   inputSchema: z.object({
-    task: z.string().describe("the task's title, or coda, kuva, tenet, tauron, tauArcanes"),
+    task: z.string().describe("the task's title, or coda, kuva, tenet, incarnon, tauron, tauArcanes"),
     updates: z.array(
       z.object({
         name: z.string().describe("the item, for example Tenet Cycron or Lyroic Bridge"),

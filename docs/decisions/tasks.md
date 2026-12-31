@@ -11,12 +11,21 @@ A list of long grinds at `/tasks`, which the Cephalon can read and edit from cha
 
 ## Alerts
 
-The `tasks` rule kind has no fields. It listens to invasions, alerts, Baro, and two new events:
+The `tasks` rule kind has no fields. It listens to invasions, alerts, Baro, and three timed events:
 
 - `codaSwap`, written by `coda.announceSwap` within a day of each four day swap.
+- `circuit`, the weekly Circuit rotation, for the Incarnon list only.
 - `vendor`, written the first time a week's stock is reported for Natahgasa or Acrithis. Natahgasa's permanent wares are left out.
 
 Kuva, Tenet, Tauron and the Tau arcanes have no timed source we can see, so they never alert today.
+
+## Incarnon weapons
+
+53 of them: 45 adapters from the Steel Path Circuit and 8 weapons that start as Incarnons. `lib/incarnon.ts` holds the nine week rotation from the wiki, checked against DE's live offering on 2026-12-31 (week 9, Vectis).
+
+- The live world state says which week is on, and the rest are counted from there. DE has restarted the cycle before, so it is never worked out from the date.
+- A tick on an adapter means you own the adapter. Nothing public says so, so those are by hand. The other 8 tick from Mastery.
+- This list only listens to the Circuit, and nothing else does. Otherwise a Latron Wraith part from an invasion would read as the Latron adapter.
 
 ## Recommended elements
 

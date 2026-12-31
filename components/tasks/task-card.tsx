@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { codaCycle } from "@/lib/coda";
 import type { Element } from "@/lib/elements";
-import { codaOnSale, framesToWear, hits, leftOf, nextUp, type Offer, type StepView } from "@/lib/tasks";
+import { codaOnSale, framesToWear, hits, leftOf, nextUp, sectionsOf, type Offer, type StepView } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import type { Task } from "./api";
 import { ElementIcon } from "./element-icon";
@@ -166,11 +166,14 @@ export function TaskCard({
   onSetHave: SetHave;
   onRemove: () => void;
 }) {
-  const [showDone, setShowDone] = useState(false);
+  // Incarnons are a have and have not list, so the ones you own stay on show.
+  const incarnon = task.kind === "incarnon";
+  const [showDone, setShowDone] = useState(incarnon);
   const left = leftOf(task);
   const shown = showDone ? task.steps : left;
-  const groups = [...new Set(shown.map((step) => step.group))];
-  const live = hits(task, offers);
+  const sections = sectionsOf(task, offers);
+  // The Circuit week is already the first section of its own list.
+  const live = incarnon ? [] : hits(task, offers);
   // Once every step that uses a resource is ticked there is nothing left to count.
   const stock = task.stock.filter((item) => item.need > 0);
   const frames = framesToWear(task);
@@ -187,7 +190,7 @@ export function TaskCard({
       <div className="flex items-baseline justify-between gap-3">
         <p>
           <span className="text-muted-foreground">Next: </span>
-          <span className="font-medium">{nextUp(task, now)}</span>
+          <span className="font-medium">{nextUp(task, now, offers)}</span>
         </p>
         {onSale ? <Countdown target={codaCycle(now).end} now={now} verb="swaps" /> : null}
       </div>
@@ -214,14 +217,15 @@ export function TaskCard({
         </section>
       ) : null}
 
-      {groups.map((group) => {
+      {sections.map(({ group, title }) => {
         const steps = shown.filter((step) => step.group === group);
+        if (steps.length === 0) return null;
         // A list of plain ticks fits two to a row, counts need the width.
         const ticks = steps.every((step) => step.want === 1);
         return (
           <section key={group ?? ""} className="mt-3 border-t border-border pt-3">
-            {group ? <h3 className="text-xs text-muted-foreground">{group}</h3> : null}
-            <ul className={cn(ticks && "gap-x-4 sm:grid sm:grid-cols-2")}>
+            {title ? <h3 className="text-xs text-muted-foreground">{title}</h3> : null}
+            <ul className={cn(incarnon ? "grid grid-cols-2 gap-x-2 sm:grid-cols-[1fr_1.2fr_1fr]" : ticks && "gap-x-4 sm:grid sm:grid-cols-2")}>
               {steps.map((step) => (
                 <StepRow key={step.name} step={step} onSetHave={onSetHave} />
               ))}

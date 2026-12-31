@@ -41,6 +41,13 @@ describe("TaskCard", () => {
     expect(screen.getByText(/Frost, Gara/)).toBeInTheDocument();
   });
 
+  it("keeps the Incarnons you own on show beside the ones you lack", () => {
+    card("incarnon", { Boar: 1 });
+    expect(screen.getByText("1 / 53")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Boar" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Torid" })).not.toBeChecked();
+  });
+
   it("saves a count on blur and puts back what is not a count", async () => {
     const { user, onSetHave } = card("tauArcanes", { "Magus Phase": 3 });
     const field = screen.getByLabelText("How many Magus Phase you have");
