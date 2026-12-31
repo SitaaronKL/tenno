@@ -1,5 +1,6 @@
 import { CODA_COST, CODA_WEAPONS, codaCycle } from "./coda";
 import type { WorldState } from "./contracts/worldstate";
+import { ELEMENTS, PROGENITORS, type Element } from "./elements";
 
 // The long grinds a player works through over weeks. Pure logic, shared by the page, the agent and the alerts.
 export const PRESET_KINDS = ["coda", "kuva", "tenet", "tauron", "tauArcanes"] as const;
@@ -7,7 +8,7 @@ export type PresetKind = (typeof PRESET_KINDS)[number];
 export type TaskKind = PresetKind | "custom";
 
 // item is DE's id, so a synced mastery profile can tick a weapon on its own.
-export type Step = { name: string; want: number; group?: string; item?: string };
+export type Step = { name: string; want: number; group?: string; item?: string; elements?: Element[] };
 export type StepView = Step & { have: number; synced: boolean };
 // Something you hand in rather than finish, so what it needs shrinks as other steps get done.
 export type Stock = { name: string; have: number; need: number };
@@ -20,7 +21,13 @@ export type TaskView = {
   total: number;
 };
 
-const weapon = (name: string, item: string, group?: string): Step => ({ name, want: 1, item, ...(group ? { group } : {}) });
+const weapon = (name: string, item: string, group?: string): Step => ({
+  name,
+  want: 1,
+  item,
+  elements: ELEMENTS[name],
+  ...(group ? { group } : {}),
+});
 
 const G = "/Lotus/Weapons/Grineer/";
 const L = `${G}KuvaLich/`;
@@ -119,7 +126,11 @@ const TAU_ARCANES: Step[] = [
 export const PRESETS: Record<PresetKind, { title: string; steps: Step[] }> = {
   coda: {
     title: "Coda weapons",
-    steps: [...CODA_WEAPONS.A, ...CODA_WEAPONS.B].map((w) => ({ name: w.weapon, want: 1 })),
+    steps: [...CODA_WEAPONS.A, ...CODA_WEAPONS.B].map((w) => ({
+      name: w.weapon,
+      want: 1,
+      elements: ELEMENTS[w.weapon],
+    })),
   },
   kuva: { title: "Kuva weapons", steps: KUVA },
   tenet: { title: "Tenet weapons", steps: TENET },
@@ -175,6 +186,15 @@ export function codaOnSale(view: TaskView, now: number): StepView[] {
   if (view.kind !== "coda") return [];
   const batch = new Set(CODA_WEAPONS[codaCycle(now).batch].map((w) => w.weapon));
   return leftOf(view).filter((step) => batch.has(step.name));
+}
+
+// Which Warframe to wear for the Liches and Sisters still to hunt. Shop weapons roll their element on their own.
+export function framesToWear(view: TaskView): { element: Element; frames: string[] }[] {
+  const hunted = leftOf(view).filter((step) => view.kind === "kuva" || step.group === SISTERS);
+  const wanted = new Set(hunted.flatMap((step) => step.elements ?? []));
+  return (Object.keys(PROGENITORS) as Element[])
+    .filter((element) => wanted.has(element))
+    .map((element) => ({ element, frames: PROGENITORS[element] }));
 }
 
 // The one thing to go and do for this task.

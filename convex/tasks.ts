@@ -12,6 +12,16 @@ import { vTaskKind, vTaskStep } from "./lib/validators";
 const MAX_TASKS = 50;
 const MAX_STEPS = 60;
 
+const vElement = v.union(
+  v.literal("Impact"),
+  v.literal("Heat"),
+  v.literal("Cold"),
+  v.literal("Electricity"),
+  v.literal("Toxin"),
+  v.literal("Magnetic"),
+  v.literal("Radiation"),
+);
+
 const vView = v.object({
   id: v.id("tasks"),
   kind: vTaskKind,
@@ -22,6 +32,7 @@ const vView = v.object({
       want: v.number(),
       group: v.optional(v.string()),
       item: v.optional(v.string()),
+      elements: v.optional(v.array(vElement)),
       have: v.number(),
       synced: v.boolean(),
     }),

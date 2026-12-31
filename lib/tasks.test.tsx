@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import items from "@/convex/gamedata/items.json";
 import { CODA_ANCHOR, CODA_BATCH_MS } from "./coda";
+import { ELEMENTS } from "./elements";
 import {
   PRESETS,
   alertLine,
   buildView,
   codaOnSale,
   findByName,
+  framesToWear,
   hits,
   leftOf,
   nextUp,
@@ -33,6 +35,12 @@ describe("the ready made lists", () => {
 
   it("never repeat a name, a count is saved by name", () => {
     for (const { steps } of Object.values(PRESETS)) expect(new Set(steps.map((s) => s.name)).size).toBe(steps.length);
+  });
+
+  it("recommend an element for every Coda, Kuva and Tenet weapon", () => {
+    const steps = [PRESETS.coda, PRESETS.kuva, PRESETS.tenet].flatMap((preset) => preset.steps);
+    expect(steps.filter((step) => !step.elements?.length)).toEqual([]);
+    expect(steps.map((step) => step.name).sort()).toEqual(Object.keys(ELEMENTS).sort());
   });
 
   it("adds up to the wiki's totals for all five Tauron Strikes, and shrinks as they get done", () => {
@@ -87,6 +95,19 @@ describe("what to do next", () => {
     const sisters = PRESETS.tenet.steps.filter((s) => s.group === "From Sisters of Parvos").map((s) => [s.name, 1]);
     expect(nextUp(view("tenet"), 0)).toBe("Hunt a Sister of Parvos, 11 weapons to go");
     expect(nextUp(view("tenet", Object.fromEntries(sisters)), 0)).toMatch(/200 Corrupted Holokeys/);
+  });
+});
+
+describe("which Warframe to wear", () => {
+  const all = (kind: PresetKind, but: string) =>
+    Object.fromEntries(PRESETS[kind].steps.filter((s) => s.name !== but).map((s) => [s.name, 1]));
+
+  it("lists the frames for the elements still wanted, and none for shop weapons", () => {
+    const hek = framesToWear(view("kuva", all("kuva", "Kuva Hek")));
+    expect(hek.map((row) => row.element)).toEqual(["Heat", "Cold"]);
+    expect(hek[1].frames).toContain("Frost");
+    expect(framesToWear(view("tenet", all("tenet", "Tenet Livia")))).toEqual([]);
+    expect(framesToWear(view("coda"))).toEqual([]);
   });
 });
 

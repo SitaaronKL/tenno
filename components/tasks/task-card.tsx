@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { XIcon } from "@/components/icons/x";
 import { Countdown } from "@/components/panels/countdown";
 import { Panel } from "@/components/panels/panel";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogClose,
@@ -17,7 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { codaCycle } from "@/lib/coda";
-import { codaOnSale, hits, leftOf, nextUp, type Offer, type StepView } from "@/lib/tasks";
+import type { Element } from "@/lib/elements";
+import { codaOnSale, framesToWear, hits, leftOf, nextUp, type Offer, type StepView } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import type { Task } from "./api";
 
@@ -47,6 +49,35 @@ function CountInput({ name, have, onSetHave }: { name: string; have: number; onS
   );
 }
 
+function ElementHint({ elements: [best, other] }: { elements: Element[] }) {
+  return (
+    <span className="shrink-0 text-xs">
+      {best}
+      {other ? <span className="text-muted-foreground"> or {other}</span> : null}
+    </span>
+  );
+}
+
+function FramesToWear({ rows }: { rows: ReturnType<typeof framesToWear> }) {
+  return (
+    <Collapsible className="mt-2">
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />}>
+        Which Warframe to wear for each element
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+          {rows.map(({ element, frames }) => (
+            <Fragment key={element}>
+              <dt>{element}</dt>
+              <dd className="text-muted-foreground">{frames.join(", ")}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 function StepRow({ step, onSetHave }: { step: StepView; onSetHave: SetHave }) {
   const done = step.have >= step.want;
   if (step.want > 1) {
@@ -68,8 +99,11 @@ function StepRow({ step, onSetHave }: { step: StepView; onSetHave: SetHave }) {
           disabled={step.synced}
           onCheckedChange={(checked) => onSetHave(step.name, checked ? 1 : 0)}
         />
-        <span className={cn("min-w-0 flex-1 truncate", done && "text-muted-foreground line-through")}>{step.name}</span>
-        {step.synced ? <span className="shrink-0 text-xs text-muted-foreground">from Mastery</span> : null}
+        <span className="min-w-0 flex-1">
+          <span className={cn(done && "text-muted-foreground line-through")}>{step.name}</span>
+          {step.synced ? <span className="block text-xs text-muted-foreground">from Mastery</span> : null}
+        </span>
+        {step.elements ? <ElementHint elements={step.elements} /> : null}
       </label>
     </li>
   );
@@ -120,6 +154,8 @@ export function TaskCard({
   const live = hits(task, offers);
   // Once every step that uses a resource is ticked there is nothing left to count.
   const stock = task.stock.filter((item) => item.need > 0);
+  const frames = framesToWear(task);
+  const weapons = shown.some((step) => step.elements);
   const onSale = codaOnSale(task, now).length > 0;
 
   return (
@@ -174,6 +210,13 @@ export function TaskCard({
           </section>
         );
       })}
+
+      {weapons ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          The element is the bonus to aim for, best first. An Elemental Vice can change it once the weapon is rank 40.
+        </p>
+      ) : null}
+      {frames.length > 0 ? <FramesToWear rows={frames} /> : null}
 
       {task.done > 0 ? (
         <Button variant="ghost" size="sm" className="mt-2 -ml-2 text-muted-foreground" onClick={() => setShowDone(!showDone)}>

@@ -7,7 +7,7 @@ import type { WorldState } from "../../lib/contracts/worldstate";
 import type { SearchResult } from "../wiki";
 import type { BuildDraftResult } from "./buildDrafter";
 import { acrithisWeek } from "../../lib/acrithis";
-import { PRESET_KINDS, hits, leftOf, nextUp, offersNow, type Offer } from "../../lib/tasks";
+import { PRESET_KINDS, framesToWear, hits, leftOf, nextUp, offersNow, type Offer } from "../../lib/tasks";
 
 // Every execute is annotated, otherwise the tools and the generated api infer through each other.
 
@@ -80,12 +80,14 @@ type TaskSummary = {
   onOfferNow: string[];
   left: string[];
   resources: string[];
+  wear: string[];
 };
 
 export const listTasks = createTool({
   description:
     "The user's Tasks list, the long grinds they are working through: what is left on each, the next step, " +
-    "and anything on it that is on offer right now. Use it for what should I farm, what am I missing, how far am I.",
+    "and anything on it that is on offer right now. A weapon has its recommended bonus element in brackets, best " +
+    "first, and wear is the Warframes that give each element when they spawn the Lich or Sister. Use it for what should I farm, what am I missing, how far am I.",
   inputSchema: z.object({}),
   execute: async (ctx): Promise<TaskSummary[]> => {
     const [views, state, natahgasa, acrithis] = await Promise.all([
@@ -105,7 +107,11 @@ export const listTasks = createTool({
       done: `${view.done} of ${view.total}`,
       next: nextUp(view, now),
       onOfferNow: hits(view, offers),
-      left: leftOf(view).map((step) => (step.want > 1 ? `${step.name} ${step.have}/${step.want}` : step.name)),
+      left: leftOf(view).map((step) => {
+        if (step.want > 1) return `${step.name} ${step.have}/${step.want}`;
+        return step.elements ? `${step.name} (${step.elements.join(" or ")})` : step.name;
+      }),
+      wear: framesToWear(view).map(({ element, frames }) => `${element}: ${frames.join(", ")}`),
       resources: view.stock.map((s) => `${s.name} ${s.have}/${s.need}`),
     }));
   },

@@ -33,7 +33,8 @@ export default function GuidePage() {
         <Section title="Tasks">
           <p>
             Tasks holds the long grinds: every Coda, Kuva and Tenet weapon, the Tauron Strikes, the Tau
-            arcanes, or anything you type in. Each one shows what is left and what to do next.
+            arcanes, or anything you type in. Each one shows what is left and what to do next, and each
+            weapon shows the bonus element to aim for.
           </p>
           <p>
             You can text or tell your Cephalon what you got, like &quot;got the Tenet Cycron&quot;, or ask it

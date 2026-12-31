@@ -26,12 +26,19 @@ describe("TaskCard", () => {
   it("shows what is left, and the finished ones on request", async () => {
     const { user, onSetHave } = card("tenet", { "Tenet Cycron": 1 });
     expect(screen.getByText("1 / 16")).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Tenet Cycron" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Tenet Detron" }));
+    expect(screen.queryByRole("checkbox", { name: /^Tenet Cycron/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /^Tenet Detron/ }));
     expect(onSetHave).toHaveBeenCalledWith("Tenet Detron", 1);
     await user.click(screen.getByRole("button", { name: "Show 1 finished" }));
-    await user.click(screen.getByRole("checkbox", { name: "Tenet Cycron" }));
+    await user.click(screen.getByRole("checkbox", { name: /^Tenet Cycron/ }));
     expect(onSetHave).toHaveBeenLastCalledWith("Tenet Cycron", 0);
+  });
+
+  it("shows the element to aim for, and the frames that give it", async () => {
+    const { user } = card("kuva", Object.fromEntries(PRESETS.kuva.steps.slice(8).map((step) => [step.name, 1])));
+    expect(screen.getByRole("checkbox", { name: /^Kuva Hek\s*Cold\s*or Heat$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Which Warframe to wear for each element" }));
+    expect(screen.getByText(/Frost, Gara/)).toBeInTheDocument();
   });
 
   it("saves a count on blur and puts back what is not a count", async () => {
