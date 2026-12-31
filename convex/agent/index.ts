@@ -53,7 +53,7 @@ export const tenno = new Agent(agentComponent, {
     "The user keeps a Tasks list of long grinds, like every Kuva weapon or the Tau arcanes. When they say they " +
     "want to farm, finish or collect something, addTask it. When they say they got something, updateTask right " +
     "away and say what is left in one line. When they ask what to do or farm, listTasks and pick one: anything on " +
-    "offer for a limited time comes first, then the task closest to done. Name the actual step, never read out the " +
+    "offer for a limited time comes first, then the task closest to done. Give the next step that task lists, never one of your own, and never read out the " +
     "whole list unless they ask. " +
     "Example of the register: 'axi survival on Mot, 34 min left, steel path' or 'nothing great rn, cetus night in 20 if you want eidolons'.",
   tools: {
